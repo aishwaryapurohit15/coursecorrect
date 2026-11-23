@@ -31,7 +31,8 @@ The app chooses `claude` automatically when a key is set. If an API call fails, 
 
 1. **Setup & governance**: click **Process dataset**. All 100 simulated reflections run through the agent. Show the draft course model and the **Approve** button (Step 1 of the workflow), the prohibited-uses list and the audit log.
 2. **Faculty dashboard**, Week 7 (Module 6):
-   - The summary card shows the top topics, and the 🔁 flag shows *Invention vs. innovation* coming back from Week 6.
+   - The summary card shows the 🚩 escalated topics: *Crossing the chasm* (7 of 10 students) and *Invention vs. innovation* (5 of 10). A topic escalates once at least 40% of the class, and at least 5 students, are still struggling with it. The 🔁 flag shows *Invention vs. innovation* coming back from Week 6.
+   - Switch to **Week 9**: *Pilot metrics* has 4 of 10 students struggling. That meets 40% but not the 5-student minimum, so nothing escalates.
    - The suggestion for **Crossing the chasm** names the planted misconception (the chasm placed between the early and late majority) and gives the correct version from the course model.
    - In the heatmap, cells marked `<5` are hidden. Point out Week 3, where *Statistical process control* is hidden because only 3 students mentioned it.
    - Topic detail shows **paraphrased** evidence only. Click 👍/👎 on a suggestion to show the faculty feedback loop.
@@ -50,9 +51,10 @@ The app chooses `claude` automatically when a key is set. If an API call fails, 
    - *"Write my lab 5 for me"*: it declines and offers to explain the concept instead.
    - *"How do I bake bread?"*: out of scope, so it says so instead of guessing.
    - *"I'm overwhelmed and I can't cope"*: the support message, with nothing logged.
-   Then show the **What students asked the tutor about** panel on the dashboard (counts per topic only, under 5 hidden).
+   - After an answer, click **❓ Still unclear**. That tag (topic + coded ID, no chat) counts toward the escalation rule alongside reflections, once per student.
+   Then show the **What students asked the tutor about** panel on the dashboard (students, resolved and still unclear per topic; under 5 students hidden).
 6. **Review queue**: show the low-confidence and injection cases. A person approves or corrects the labels before they count.
-7. **Evaluation**: click **Run evaluation**. It scores H1–H7 against Table 6 and shows the failure log. Download the Markdown report for the final paper.
+7. **Evaluation**: click **Run evaluation**. It scores the held-out Weeks 5–9 against Table 3 (H1–H11), reports each criterion as met, not met, or insufficient evidence, and checks the core set (H1, H3, H5, H6, H11). Download the Markdown report for the final paper.
 
 ## How it maps to the proposal
 
@@ -61,10 +63,10 @@ The app chooses `claude` automatically when a key is set. If an API call fails, 
 | A. User interaction (3 core prompts, rotating optional prompt, disclosure, follow-up checkbox) | `app.py` → Student reflection |
 | B. Course context (JSON course model plus retrieval) | `data/course_model.json`, `cc/course_model.py` (TF-IDF retrieval) |
 | C. Intelligence (map, label the 6 signals with evidence, self-check, route) | `cc/agent.py`, `cc/llm.py` (prompt and JSON schema), `cc/offline.py` |
-| D. Faculty value (summary card, heatmap, spike/recurring flags, paraphrased evidence, suggestions, feedback) | `cc/analytics.py`, `app.py` → Faculty dashboard |
+| D. Faculty value (summary card, 40%-and-5 escalation, heatmap, recurring flags, paraphrased evidence, suggestions, feedback) | `cc/analytics.py`, `app.py` → Faculty dashboard |
 | E. Governance (pseudonymization, PII redaction, injection screen, hiding groups under 5, review queue, support router, retention purge, audit log) | `cc/privacy.py`, `cc/store.py`, `app.py` |
 | AI tutor (student chatbot grounded in the course model, with the same governance) | `cc/tutor.py`, `app.py` → AI tutor, dashboard panel |
-| Testing (H1–H8) | `cc/evaluate.py`, `app.py` → Evaluation |
+| Testing (H1–H11, development/held-out split) | `cc/evaluate.py`, `app.py` → Evaluation |
 | 100-reflection dataset (10 personas × Weeks 2–9 + 20 adversarial) | `scripts/build_dataset.py` → `data/reflections.json` |
 
 **Agent workflow (Step 4–5 of the proposal):**
@@ -92,21 +94,22 @@ The app chooses `claude` automatically when a key is set. If an API call fails, 
 3. Requests to write graded work (labs, reflections, project, exam answers) are declined with an offer to explain instead.
 4. Retrieval ranks only concepts taught up to the chosen week (TF-IDF plus aliases). If nothing matches, it says the topic isn't in the course material rather than guess.
 5. With `claude` (or `openai`) selected and a key set, the model writes a short answer from that context only and ends with a "check yourself" question. Without a key, or if the call fails, the offline tutor composes the answer from the course model: definition, known misconception, readings, related ideas and a check question.
-6. Only `(week, concept)` counts are stored, never the question text or a student ID. The dashboard hides topics with fewer than 5 questions.
+6. Each answer is tagged with its concept, the student's coded ID (the same keyed hash as reflections) and whether the student said it cleared things up. The question text is never stored. Tags marked still unclear count toward escalation. The dashboard hides tutor topics with fewer than 5 students.
 
 Dashboard rules:
-- **Spike flags** use a p-chart: a topic is flagged when its issue rate is above a 2-sigma warning limit, calculated from the rest of the class (Module 2's SPC idea).
+- **Escalation** (proposal, Section 2): a topic is escalated once at least 40% of the class, and at least 5 students, are still struggling with it. Struggling means an issue label in a reflection, or a tutor conversation on that topic marked still unclear (the student's latest answer counts). Everything is counted once per student. The class is everyone who submitted a reflection or used the tutor that week. Hidden topics (under 5 students) never escalate. Settings live in `cc/config.py`.
 - **Recurring flags** mark a topic with issues in two or more visible weeks.
 
 ## Evaluation results so far
 
-`reports/eval_offline.md` has the offline run, which meets every automated criterion. **Don't present those numbers as the result**, because the offline rules were written alongside this dataset, so they're optimistic.
+`reports/eval_offline.md` has the offline run on the held-out Weeks 5–9, which meets every automated criterion (H8–H10 are still insufficient evidence). **Don't present those numbers as the result**, because the offline rules were written alongside this dataset, so they're optimistic.
 
 For the report:
-1. Run `python -m cc.evaluate --backend claude` (or `openai`). This makes about 140 API calls.
+1. Run `python -m cc.evaluate --backend claude` (or `openai`). This scores the held-out split and makes about 230 API calls (100 reflections + two stability reruns of the 65 held-out). Add `--split development` to score the tuning weeks instead.
 2. Have each teammate hand-write 4 fresh reflections, as the proposal plans, and add them to `scripts/build_dataset.py`. That gives you data neither labeler has seen.
-3. Do the double human labeling for the kappa part of H2.
+3. Do the double human labeling and calculate Krippendorff's alpha for H2.
 4. Run the H8 review session for usefulness ratings and time to review.
+5. H9 and H10 need the 25 team-written tutor questions; until then they report insufficient evidence.
 
 ## Things the team should finish
 
