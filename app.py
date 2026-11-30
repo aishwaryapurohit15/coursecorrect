@@ -9,11 +9,11 @@ import streamlit as st
 
 from cc import analytics, store, theme, tutor
 from cc.agent import process
-from cc.config import (CORE_PROMPTS, DISCLOSURE, MIN_GROUP_SIZE, OPTIONAL_PROMPT_ROTATION,
+from cc.config import (CORE_PROMPTS, DISCLOSURE, ESCALATION_MIN_STUDENTS, ESCALATION_SHARE, MIN_GROUP_SIZE, OPTIONAL_PROMPT_ROTATION,
                        REVIEW_CONFIDENCE, SIGNAL_LABELS, SIGNALS, default_backend)
 from cc.course_model import concept_by_id, load_course_model, module_for_week
 from cc.pipeline import load_dataset, run_dataset
-from cc.privacy import redact
+from cc.privacy import pseudonymize, redact
 
 st.set_page_config(page_title="CourseCorrect · NYU SPS", page_icon="🟣", layout="wide")
 theme.apply()
@@ -116,13 +116,18 @@ def page_tutor():
     if c2.button("Start a new chat", width="stretch"):
         st.session_state.tutor_msgs = []
         st.session_state.tutor_last = []
+    student_id = st.text_input("Student ID (simulated, e.g. N10001)", value="N10001", key="tutor_student",
+                               help="Replaced with a coded ID before anything is stored, the same way reflections are.")
     with st.expander("How the tutor works and what it keeps"):
         st.markdown(
             "- Answers come only from the instructor-approved **course model**; if something isn't there, it says so rather than guess.\n"
             "- Your message passes the same **privacy gateway** as reflections: names, emails, phone numbers and IDs are removed, "
             "and instruction-like text aimed at the AI is ignored.\n"
-            "- It keeps **no transcript** and no student ID. Your instructor sees only how many questions were asked per topic, "
-            f"and topics with fewer than {MIN_GROUP_SIZE} questions are hidden.\n"
+            "- It keeps **no transcript**. For each answer it stores only the topic, your coded ID, and whether you said it "
+            "cleared things up. Your instructor sees class-level counts per topic, never your chat, and topics with "
+            f"fewer than {MIN_GROUP_SIZE} students are hidden.\n"
+            "- If you say a topic is still unclear, that counts toward your class's total for that topic, together with "
+            "reflections. A topic reaches your instructor only when many classmates are stuck on it too.\n"
             "- If you mention you're struggling, it points you to support right away. That stays with you: nothing is logged.\n"
             "- It is an AI and can be wrong. It is not a crisis service and has no effect on your grade.")
 
@@ -130,7 +135,7 @@ def page_tutor():
     if not msgs:
         msgs.append({"role": "assistant", "content": tutor.intro_message(week), "kind": "intro"})
 
-    for m in msgs:
+    for idx, m in enumerate(msgs):
         with st.chat_message(m["role"], avatar="🟣" if m["role"] == "assistant" else "🧑‍🎓"):
             st.markdown(m["content"])
             if m.get("sources"):
@@ -141,6 +146,17 @@ def page_tutor():
             if m["role"] == "assistant" and m.get("backend"):
                 st.caption("Written by " + {"offline": "the course-model retriever (offline)", "claude": "Claude, grounded in the course model",
                                             "openai": "OpenAI, grounded in the course model", "rules": "CourseCorrect's guardrails"}[m["backend"]])
+            if m.get("tag_id"):
+                if m.get("resolved") is None:
+                    b1, b2, _ = st.columns([1, 1, 3])
+                    for col, val, label in ((b1, True, "✅ That cleared it up"), (b2, False, "❓ Still unclear")):
+                        if col.button(label, key=f"res_{idx}_{val}", width="stretch"):
+                            store.set_tutor_resolved(con, m["tag_id"], val)
+                            m["resolved"] = val
+                            st.rerun()
+                else:
+                    st.caption("You said this " + ("cleared it up." if m["resolved"] else
+                               "is still unclear. That counts toward your class's total for this topic (no names, no chat)."))
 
     prompt = None
     if len(msgs) <= 1:
@@ -161,7 +177,10 @@ def page_tutor():
                      "sources": [{"module": c["module"], "name": c["name"]} for c in res["sources"]], "notes": res["notes"]})
         if res["sources"]:
             st.session_state.tutor_last = [c["id"] for c in res["sources"]]
-        store.log_tutor(con, week, res["sources"][0]["id"] if res["sources"] else None, res["kind"])
+        tag_id = store.log_tutor(con, week, res["sources"][0]["id"] if res["sources"] else None, res["kind"],
+                                 pseudonym=pseudonymize(student_id or "anonymous"))
+        if res["kind"] == "answer" and res["sources"]:
+            msgs[-1]["tag_id"] = tag_id
         st.rerun()
 
 
@@ -173,11 +192,12 @@ def page_dashboard():
     if not results:
         st.info("No reflections yet. Go to **Setup & governance** and load the simulated dataset, or submit a reflection.")
         return
-    df = analytics.topic_week_table(results)
+    df = analytics.topic_week_table(results, store.tutor_tags(con))
     weeks = sorted({r["week"] for r in results})
     week = st.selectbox("Week", weeks, index=len(weeks) - 1, format_func=week_label)
     wk_results = [r for r in results if r["week"] == week]
     top = analytics.top_topics(df, week)
+    esc = analytics.escalated_topics(df, week)
     fups = con.execute("SELECT * FROM followups WHERE week=? AND resolved=0", (week,)).fetchall()
     queue = [r for r in wk_results if r["needs_review"] and not r["reviewed"] and not r["support"]]
     vis_week = analytics.visible(df)
@@ -189,7 +209,7 @@ def page_dashboard():
         st.caption(week_label(week))
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Reflections", len(wk_results))
-        m2.metric("Topics to revisit", len(top))
+        m2.metric("Escalated topics", len(esc))
         m3.metric("Follow-up requests", len(fups))
         m4.metric("Awaiting review", len(queue))
         if not top.empty:
@@ -197,12 +217,17 @@ def page_dashboard():
             st.markdown("".join(f'<span class="cc-pill">{r.topic} · {r.issues}/{r.responses}</span>'
                                 for r in top.itertuples()), unsafe_allow_html=True)
         flags = []
+        for r in esc.itertuples():
+            via_tutor = f", including {r.tutor_unresolved} still stuck after using the tutor" if r.tutor_unresolved else ""
+            flags.append(f"🚩 Escalated: **{r.topic}**: {r.issues} of {r.class_size} students "
+                         f"({round(100 * r.share)}%) are still struggling{via_tutor}")
         if not vis_week.empty:
-            flags += [f"⚡ Spike: **{r.topic}** ({int(r.issue_rate*100)}% vs. class warning limit {int(r.ucl*100)}%)"
-                      for r in vis_week[vis_week["spike"]].itertuples()]
             flags += [f"🔁 Recurring: **{r.topic}** keeps coming up across weeks" for r in vis_week[vis_week["recurring_flag"]].itertuples()]
         for f in flags:
             st.markdown(f)
+        st.caption(f"A topic is escalated once at least {int(ESCALATION_SHARE * 100)}% of the class, and at least "
+                   f"{ESCALATION_MIN_STUDENTS} students, are still struggling with it, counting reflections and tutor "
+                   "questions marked still unclear, one count per student.")
         hidden_n = int(df[(df["week"] == week) & df["hidden"]].shape[0]) if not df.empty else 0
         if hidden_n:
             st.caption(f"{hidden_n} topic(s) this week had fewer than {MIN_GROUP_SIZE} responses and are hidden to protect privacy.")
@@ -253,30 +278,34 @@ def page_dashboard():
                              format_func=lambda c: CONCEPTS[c]["name"])
         row = vis_week[vis_week["concept"] == topic].iloc[0]
         c1, c2 = st.columns([1, 2])
-        counts = pd.DataFrame({"signal": ["Comprehension", "Confusion", "Transfer", "Recurring", "Pacing"],
-                               "students": [row.comprehension, row.confusion, row.transfer, row.recurring, row.pacing]})
+        counts = pd.DataFrame({"signal": ["Comprehension", "Confusion", "Transfer", "Recurring", "Pacing", "Tutor: still unclear"],
+                               "students": [row.comprehension, row.confusion, row.transfer, row.recurring, row.pacing,
+                                            row.tutor_unresolved]})
         bar = px.bar(counts, x="students", y="signal", orientation="h", height=260,
                      color_discrete_sequence=[theme.VIOLET])
         bar.update_traces(marker_line_width=0)
         c1.plotly_chart(theme.style_fig(bar).update_layout(margin=dict(l=0, r=0, t=0, b=0), yaxis_title=None,
                                                           bargap=0.35), width="stretch")
-        c2.markdown(f"**{CONCEPTS[topic]['name']}** · {row.responses} responses")
+        c2.markdown(f"**{CONCEPTS[topic]['name']}** · {row.responses} students · {row.issues} of {row.class_size} "
+                    f"still struggling ({round(100 * row.share)}%)" + (" · 🚩 escalated" if row.escalated else ""))
         c2.caption("Paraphrased evidence (never direct quotes)")
         for e in analytics.evidence_for(results, week, topic):
             c2.markdown(f"- *{SIGNAL_LABELS[e['signal']]}* · {e['paraphrase']}" + (f" (×{e['count']})" if e["count"] > 1 else ""))
 
     theme.section("AI tutor")
     st.subheader("What students asked the tutor about")
-    st.caption(f"Question counts per topic only: no question text and no names. Topics with fewer than {MIN_GROUP_SIZE} questions are hidden.")
+    st.caption(f"Counts per topic only: no question text and no names. Topics with fewer than {MIN_GROUP_SIZE} students are hidden. "
+               "Students marked as still unclear count toward escalation.")
     tq = store.tutor_topic_counts(con, week)
-    shown_tq = [t for t in tq if t["n"] >= MIN_GROUP_SIZE]
+    shown_tq = [t for t in tq if t["students"] >= MIN_GROUP_SIZE]
     if shown_tq:
-        st.markdown("".join(f'<span class="cc-pill">{CONCEPTS[t["concept"]]["name"] if t["concept"] in CONCEPTS else t["concept"]} · {t["n"]} questions</span>'
+        st.markdown("".join(f'<span class="cc-pill">{CONCEPTS[t["concept"]]["name"] if t["concept"] in CONCEPTS else t["concept"]}'
+                            f' · {t["students"]} students · {t["resolved"]} resolved · {t["unresolved"]} still unclear</span>'
                             for t in shown_tq), unsafe_allow_html=True)
     else:
-        st.write("Not enough tutor questions this week to show." if tq else "No tutor questions this week yet.")
+        st.write("Not enough tutor use this week to show." if tq else "No tutor questions this week yet.")
     if len(tq) > len(shown_tq):
-        st.caption(f"{len(tq) - len(shown_tq)} topic(s) hidden (fewer than {MIN_GROUP_SIZE} questions).")
+        st.caption(f"{len(tq) - len(shown_tq)} topic(s) hidden (fewer than {MIN_GROUP_SIZE} students).")
 
     theme.section("Students")
     st.subheader("Follow-up requests")
@@ -329,28 +358,36 @@ def page_review():
 # ---------------- Evaluation ----------------
 def page_eval():
     from cc.evaluate import evaluate, to_markdown
-    theme.page_header("Evaluation", "Scored against pre-registered criteria (H1–H7).", eyebrow="Research · CourseCorrect")
-    st.caption("Runs all 100 simulated reflections through the agent in a temporary database and scores Table 6. "
+    from cc.evaluate import CORE, MET, NOT_MET, SPLITS
+    theme.page_header("Evaluation", "Scored against the success criteria set before testing (Table 3, H1–H11).", eyebrow="Research · CourseCorrect")
+    st.caption("Runs all 100 simulated reflections through the agent in a temporary database, then scores only the chosen split. "
+               "Weeks 2–4 were used for tuning; the final result is the held-out Weeks 5–9. "
                "Thresholds were set before testing; a miss is a finding to report, not a reason to move the target.")
     b = st.session_state.backend
+    split = st.radio("Score", list(SPLITS), format_func=lambda s: SPLITS[s].capitalize(), horizontal=True)
     if b != "offline":
-        st.warning(f"This makes about 140 calls to the {b} API (100 reflections + stability reruns on 20).")
+        n = {"held_out": 65, "development": 35, "all": 100}[split]
+        st.warning(f"This makes about {100 + 2 * n} calls to the {b} API (100 reflections + two stability reruns of each of the {n} scored).")
     if st.button(f"Run evaluation with the {b} labeler", type="primary"):
         bar = st.progress(0.0)
-        rep = evaluate(b, progress=bar.progress)
+        rep = evaluate(b, split=split, progress=bar.progress)
         st.session_state.rep = rep
     rep = st.session_state.get("rep")
     if rep:
         (st.success if rep["core_pass"] else st.error)(
-            f"Core criteria H1, H3, H5, H6: {'met' if rep['core_pass'] else 'not met'} ({rep['backend']} labeler)")
-        tbl = pd.DataFrame([{"Hypothesis": h, "Metric": d["metric"], "Threshold": d["threshold"], "Result": str(d["value"]),
-                             "Pass": "—" if d["pass"] is None else ("✅" if d["pass"] else "❌")} for h, d in rep["hypotheses"].items()])
+            f"Core criteria {', '.join(CORE)}: {'met' if rep['core_pass'] else 'not met'} "
+            f"({rep['backend']} labeler, {rep['split_label']}, {rep['n']} reflections)")
+        icon = {MET: "✅ met", NOT_MET: "❌ not met"}
+        tbl = pd.DataFrame([{"Hypothesis": h + (" (core)" if h in CORE else ""), "What we check": d["metric"],
+                             "Target": d["threshold"], "Result": str(d["value"]), "Status": icon.get(d["status"], "➖ " + d["status"])}
+                            for h, d in rep["hypotheses"].items()])
         st.dataframe(tbl, hide_index=True, width="stretch")
         if rep["backend"] == "offline":
             st.info("Offline scores are optimistic: its rules were written alongside this dataset. Treat them as a pipeline "
                     "check. The real test is the LLM labeler, plus fresh hand-written reflections the rules have never seen.")
-        with st.expander("Per-signal F1 and H1 detail"):
-            st.json({"per_signal_f1": rep["hypotheses"]["H2"]["detail"], "planted": rep["hypotheses"]["H1"]["detail"]})
+        with st.expander("Detail: per-label F1, planted issues (H1), escalation cases (H11)"):
+            st.json({"per_label": rep["hypotheses"]["H2"]["detail"], "planted": rep["hypotheses"]["H1"]["detail"],
+                     "escalation": rep["hypotheses"]["H11"]["detail"]})
         with st.expander(f"Failure log ({len(rep['errors'])})"):
             st.dataframe(pd.DataFrame(rep["errors"]), hide_index=True, width="stretch")
         st.download_button("Download report (Markdown)", to_markdown(rep), file_name=f"eval_{rep['backend']}.md")

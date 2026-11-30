@@ -35,9 +35,11 @@ CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, actor TEXT, action TEXT, detail TEXT
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
--- AI tutor usage: which course concept a question was about. No question text, no student ID.
+-- AI tutor tags: which course concept a question was about and whether the student said it was
+-- resolved (1), still unclear (0) or didn't say (NULL). Coded student ID only; never the question text.
 CREATE TABLE IF NOT EXISTS tutor_log (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, week INTEGER, concept TEXT, kind TEXT, created_at TEXT
+  id INTEGER PRIMARY KEY AUTOINCREMENT, week INTEGER, concept TEXT, kind TEXT, created_at TEXT,
+  pseudonym TEXT, resolved INTEGER
 );
 """
 
@@ -50,7 +52,17 @@ def connect(path=None) -> sqlite3.Connection:
     con = sqlite3.connect(str(path or DB_PATH), check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    _migrate(con)
     return con
+
+
+def _migrate(con):
+    """Add columns introduced after a database file was first created."""
+    have = {r["name"] for r in con.execute("PRAGMA table_info(tutor_log)")}
+    for col, typ in (("pseudonym", "TEXT"), ("resolved", "INTEGER")):
+        if col not in have:
+            con.execute(f"ALTER TABLE tutor_log ADD COLUMN {col} {typ}")
+    con.commit()
 
 
 def audit(con, actor, action, detail=""):
@@ -118,18 +130,47 @@ def set_setting(con, key, value):
     con.commit()
 
 
-def log_tutor(con, week: int, concept: str | None, kind: str):
-    """Record that the tutor answered a question about `concept`. Support conversations are never logged."""
+def log_tutor(con, week: int, concept: str | None, kind: str, pseudonym: str | None = None) -> int | None:
+    """Tag one tutor answer with its concept. Support conversations are never logged.
+    Returns the tag id so the student's "did this help?" answer can be attached to it."""
     if kind == "support":
-        return
-    con.execute("INSERT INTO tutor_log(week, concept, kind, created_at) VALUES (?,?,?,?)", (week, concept or "none", kind, now()))
+        return None
+    cur = con.execute("INSERT INTO tutor_log(week, concept, kind, created_at, pseudonym) VALUES (?,?,?,?,?)",
+                      (week, concept or "none", kind, now(), pseudonym))
+    con.commit()
+    return cur.lastrowid
+
+
+def set_tutor_resolved(con, tag_id: int, resolved: bool):
+    con.execute("UPDATE tutor_log SET resolved=? WHERE id=?", (int(resolved), tag_id))
     con.commit()
 
 
+def tutor_tags(con) -> list[dict]:
+    """One tag per (week, concept, student): the student's latest resolved/unclear answer
+    for that topic (None if they never said). Feeds the escalation rule."""
+    rows = con.execute("SELECT week, concept, pseudonym, resolved FROM tutor_log WHERE kind='answer' "
+                       "AND concept!='none' AND pseudonym IS NOT NULL ORDER BY id").fetchall()
+    latest = {}
+    for r in rows:
+        key = (r["week"], r["concept"], r["pseudonym"])
+        if key not in latest or r["resolved"] is not None:
+            latest[key] = None if r["resolved"] is None else bool(r["resolved"])
+    return [{"week": w, "concept": c, "pseudonym": p, "resolved": v} for (w, c, p), v in latest.items()]
+
+
 def tutor_topic_counts(con, week: int) -> list[dict]:
+    """Per topic: questions asked, distinct students, and how many students said resolved / still unclear."""
     rows = con.execute("SELECT concept, COUNT(*) n FROM tutor_log WHERE week=? AND kind='answer' AND concept!='none' "
                        "GROUP BY concept ORDER BY n DESC", (week,)).fetchall()
-    return [dict(r) for r in rows]
+    tags = [t for t in tutor_tags(con) if t["week"] == week]
+    out = []
+    for r in rows:
+        mine = [t for t in tags if t["concept"] == r["concept"]]
+        out.append({"concept": r["concept"], "n": r["n"], "students": len(mine),
+                    "resolved": sum(t["resolved"] is True for t in mine),
+                    "unresolved": sum(t["resolved"] is False for t in mine)})
+    return out
 
 
 def purge_raw_text(con):
@@ -142,7 +183,7 @@ def purge_raw_text(con):
 
 
 def reset(con):
-    for t in ("reflections", "results", "followups", "feedback", "student_flags"):
+    for t in ("reflections", "results", "followups", "feedback", "student_flags", "tutor_log"):
         con.execute(f"DELETE FROM {t}")
     con.commit()
     audit(con, "admin", "reset", "all reflections cleared")

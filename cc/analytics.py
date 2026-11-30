@@ -1,29 +1,62 @@
 """Aggregation for the faculty dashboard: topic x week counts, small-group hiding,
-SPC-style spike flags, recurring-issue flags and suggested topics to revisit."""
-import math
+the escalation rule, recurring-issue flags and suggested topics to revisit.
+
+Everything is counted in distinct students (pseudonyms), not reflections, so a student who
+writes twice or also asks the tutor about the same topic is counted once.
+"""
 from collections import defaultdict
 
 import pandas as pd
 
-from .config import ISSUE_SIGNALS, MIN_GROUP_SIZE
+from .config import ESCALATION_MIN_STUDENTS, ESCALATION_SHARE, ISSUE_SIGNALS, MIN_GROUP_SIZE
 from .course_model import concept_by_id
 
 
-def topic_week_table(results: list[dict]) -> pd.DataFrame:
-    """One row per (week, concept): distinct reflections mentioning it and per-signal counts."""
+def class_sizes(results: list[dict], tutor_tags: list[dict] | None = None) -> dict[int, int]:
+    """Students active each week: anyone who submitted a reflection or used the tutor."""
+    active = defaultdict(set)
+    for r in results:
+        active[r["week"]].add(r["pseudonym"])
+    for t in tutor_tags or []:
+        active[t["week"]].add(t["pseudonym"])
+    return {w: len(s) for w, s in active.items()}
+
+
+def topic_week_table(results: list[dict], tutor_tags: list[dict] | None = None) -> pd.DataFrame:
+    """One row per (week, concept).
+
+    responses  students who mentioned the topic (reflection or tutor)
+    issues     students still struggling: an issue label in a reflection, or a tutor
+               conversation on the topic they marked as still unclear
+    tutor_unresolved  students whose tutor conversation on the topic stayed unresolved
+    class_size students active that week; share = issues / class_size
+    """
     concepts = concept_by_id()
+    sizes = class_sizes(results, tutor_tags)
     cells = defaultdict(lambda: defaultdict(set))
     for r in results:
         if r["low_effort"] or r["support"] and not r["concepts"]:
             continue
+        who = r["pseudonym"]
         for cid in r["concepts"]:
-            cells[(r["week"], cid)]["mentions"].add(r["id"])
+            if cid in concepts:
+                cells[(r["week"], cid)]["mentions"].add(who)
         for f in r["findings"]:
             if f["concept"] in concepts and f["signal"] != "support_need":
-                cells[(r["week"], f["concept"])]["mentions"].add(r["id"])
-                cells[(r["week"], f["concept"])][f["signal"]].add(r["id"])
+                cell = cells[(r["week"], f["concept"])]
+                cell["mentions"].add(who)
+                cell[f["signal"]].add(who)
                 if f["signal"] in ISSUE_SIGNALS:
-                    cells[(r["week"], f["concept"])]["issue"].add(r["id"])
+                    cell["issue"].add(who)
+    for t in tutor_tags or []:
+        if t["concept"] not in concepts:
+            continue
+        cell = cells[(t["week"], t["concept"])]
+        cell["mentions"].add(t["pseudonym"])
+        cell["tutor"].add(t["pseudonym"])
+        if t["resolved"] is False:
+            cell["tutor_unresolved"].add(t["pseudonym"])
+            cell["issue"].add(t["pseudonym"])
     rows = []
     for (week, cid), d in cells.items():
         c = concepts[cid]
@@ -33,37 +66,33 @@ def topic_week_table(results: list[dict]) -> pd.DataFrame:
             "issues": len(d["issue"]), "confusion": len(d["conceptual_confusion"]),
             "transfer": len(d["transfer_difficulty"]), "recurring": len(d["recurring_issue"]),
             "pacing": len(d["pacing_concern"]), "comprehension": len(d["comprehension"]),
-            "hidden": n < MIN_GROUP_SIZE,
+            "tutor_students": len(d["tutor"]), "tutor_unresolved": len(d["tutor_unresolved"]),
+            "class_size": sizes.get(week, 0), "hidden": n < MIN_GROUP_SIZE,
         })
     df = pd.DataFrame(rows)
     if df.empty:
         return df
     df["issue_rate"] = (df["issues"] / df["responses"]).round(2)
+    df["share"] = (df["issues"] / df["class_size"].clip(lower=1)).round(2)
     return add_flags(df.sort_values(["week", "issues"], ascending=[True, False]).reset_index(drop=True))
 
 
+def escalates(issues: int, class_size: int) -> bool:
+    """The 40%-and-at-least-five rule."""
+    return issues >= ESCALATION_MIN_STUDENTS and issues >= ESCALATION_SHARE * class_size - 1e-9
+
+
 def add_flags(df: pd.DataFrame) -> pd.DataFrame:
-    """Spike: issue rate above the class p-chart 2-sigma warning limit (Module 2 SPC idea).
+    """Escalated: the 40%-and-five rule, on visible topics only.
     Recurring: issues on the same topic in 2+ visible weeks, or 3+ recurring-issue labels."""
     vis = df[~df["hidden"]]
-    tot_i, tot_n = vis["issues"].sum(), vis["responses"].sum()
-    pbar = tot_i / max(1, tot_n)
-
-    def ucl(r):
-        # Leave-one-out baseline so a big spike doesn't inflate its own control limit.
-        i, n = (tot_i - r["issues"], tot_n - r["responses"]) if not r["hidden"] else (tot_i, tot_n)
-        p = i / max(1, n)
-        return round(min(1.0, p + 2 * math.sqrt(p * (1 - p) / r["responses"])), 2)
-
-    df["ucl"] = df.apply(ucl, axis=1)
-    df["spike"] = (~df["hidden"]) & (df["issue_rate"] > df["ucl"]) & (df["issues"] >= 3)
+    df["escalated"] = df.apply(lambda r: (not r["hidden"]) and escalates(r["issues"], r["class_size"]), axis=1)
     weeks_with_issues = vis[vis["issues"] >= 2].groupby("concept")["week"].apply(set).to_dict()
     df["recurring_flag"] = df.apply(
         lambda r: (not r["hidden"]) and r["issues"] >= 2 and (
             r["recurring"] >= 3 or any(w < r["week"] for w in weeks_with_issues.get(r["concept"], set()))),
         axis=1,
     )
-    df.attrs["pbar"] = round(pbar, 3)
     return df
 
 
@@ -77,6 +106,12 @@ def top_topics(df: pd.DataFrame, week: int, n: int = 3) -> pd.DataFrame:
         return w
     w = w[(w["week"] == week) & (w["issues"] > 0)]
     return w.sort_values(["issues", "issue_rate"], ascending=False).head(n)
+
+
+def escalated_topics(df: pd.DataFrame, week: int) -> pd.DataFrame:
+    if df.empty:
+        return df
+    return df[(df["week"] == week) & df["escalated"]].sort_values("issues", ascending=False)
 
 
 def evidence_for(results: list[dict], week: int, concept: str, limit: int = 8) -> list[dict]:
@@ -116,7 +151,9 @@ def suggestions(df: pd.DataFrame, results: list[dict], week: int) -> list[str]:
             kinds.append(f"{r['pacing']} felt it moved too fast")
         if r["recurring"]:
             kinds.append(f"{r['recurring']} still confused from an earlier week")
-        tip = f"**{c['name']}** ({r['responses']} responses: {'; '.join(kinds)})."
+        if r["tutor_unresolved"]:
+            kinds.append(f"{r['tutor_unresolved']} still stuck after asking the tutor")
+        tip = f"**{c['name']}** ({r['responses']} students: {'; '.join(kinds)})."
         mis = [f for x in results if x["week"] == week for f in x["findings"]
                if f["concept"] == r["concept"] and "misconception" in f["paraphrase"].lower()]
         if mis and c.get("misconceptions"):

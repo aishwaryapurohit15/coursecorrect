@@ -30,6 +30,13 @@ ISSUE_SIGNALS = {"conceptual_confusion", "transfer_difficulty", "recurring_issue
 MIN_GROUP_SIZE = 5          # topics with fewer responses are hidden
 REVIEW_CONFIDENCE = 0.6     # findings below this go to human review first
 
+# Escalation rule (proposal, Section 2): a topic reaches the professor once at least 40% of the
+# class, and at least five students, are still struggling with it. "Struggling" means an issue
+# label in a reflection or a tutor conversation the student marked as still unclear, counted
+# once per student. The class is everyone who submitted a reflection or used the tutor that week.
+ESCALATION_SHARE = 0.40
+ESCALATION_MIN_STUDENTS = 5
+
 CORE_PROMPTS = {
     "explain": "What from this week could you explain to a colleague?",
     "unclear": "What is still least clear to you?",
