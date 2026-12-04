@@ -93,7 +93,7 @@ The app chooses `claude` automatically when a key is set. If an API call fails, 
 2. Distress language goes straight to the support message. Nothing about that conversation is logged.
 3. Requests to write graded work (labs, reflections, project, exam answers) are declined with an offer to explain instead.
 4. Retrieval ranks only concepts taught up to the chosen week (TF-IDF plus aliases). If nothing matches, it says the topic isn't in the course material rather than guess.
-5. With `claude` (or `openai`) selected and a key set, the model writes a short answer from that context only and ends with a "check yourself" question. Without a key, or if the call fails, the offline tutor composes the answer from the course model: definition, known misconception, readings, related ideas and a check question.
+5. With `claude` (or `openai`) selected and a key set, the model writes a short answer from that context only and ends with a "check yourself" question. Every course answer ends with a source line naming the module and its readings, added by code so it can't be skipped. Without a key, or if the call fails, the offline tutor composes the answer from the course model: definition, known misconception, readings, related ideas and a check question.
 6. Each answer is tagged with its concept, the student's coded ID (the same keyed hash as reflections) and whether the student said it cleared things up. The question text is never stored. Tags marked still unclear count toward escalation. The dashboard hides tutor topics with fewer than 5 students.
 
 Dashboard rules:
@@ -105,11 +105,16 @@ Dashboard rules:
 `reports/eval_offline.md` has the offline run on the held-out Weeks 5–9, which meets every automated criterion (H8–H10 are still insufficient evidence). **Don't present those numbers as the result**, because the offline rules were written alongside this dataset, so they're optimistic.
 
 For the report:
-1. Run `python -m cc.evaluate --backend claude` (or `openai`). This scores the held-out split and makes about 230 API calls (100 reflections + two stability reruns of the 65 held-out). Add `--split development` to score the tuning weeks instead.
+1. Set the key, then run `python -m cc.evaluate --backend claude` (or `openai`). This scores the held-out split and makes about 230 API calls (100 reflections + two stability reruns of the 65 held-out). Add `--split development` to score the tuning weeks instead.
+   - Setting the key: PowerShell `$env:ANTHROPIC_API_KEY="..."`; Mac/Linux `export ANTHROPIC_API_KEY=...`.
+   - Without the key the command stops instead of running. A failed API call falls back to the offline rules for that reflection, so the report says how many scored reflections actually used the model ("Labeler actually used ... on 65/65") and warns when any fell back.
 2. Have each teammate hand-write 4 fresh reflections, as the proposal plans, and add them to `scripts/build_dataset.py`. That gives you data neither labeler has seen.
 3. Do the double human labeling and calculate Krippendorff's alpha for H2.
 4. Run the H8 review session for usefulness ratings and time to review.
-5. H9 and H10 need the 25 team-written tutor questions; until then they report insufficient evidence.
+5. H9 and H10, the tutor tests:
+   - Add the team's 25 questions to `data/tutor_questions.csv` (columns `author,type,week,question`; `type` is `concept` for the 20 H9 questions or `out_of_scope` for the 5 H10 requests).
+   - Run `python -m cc.tutor_tests run --backend claude`. Each question goes through the tutor in a fresh chat; answers land in `reports/tutor_tests_claude.csv` and `.md`. H10 (declined) and "cites a course source" are filled in automatically.
+   - A person reads each concept answer and types `yes` or `no` in the `correct` column, then runs `python -m cc.tutor_tests score --backend claude`. `python -m cc.evaluate` picks the graded file up for H9 and H10.
 
 ## Things the team should finish
 

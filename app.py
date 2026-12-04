@@ -10,7 +10,7 @@ import streamlit as st
 from cc import analytics, store, theme, tutor
 from cc.agent import process
 from cc.config import (CORE_PROMPTS, DISCLOSURE, ESCALATION_MIN_STUDENTS, ESCALATION_SHARE, MIN_GROUP_SIZE, OPTIONAL_PROMPT_ROTATION,
-                       REVIEW_CONFIDENCE, SIGNAL_LABELS, SIGNALS, default_backend)
+                       REVIEW_CONFIDENCE, SIGNAL_LABELS, SIGNALS, default_backend, missing_key)
 from cc.course_model import concept_by_id, load_course_model, module_for_week
 from cc.pipeline import load_dataset, run_dataset
 from cc.privacy import pseudonymize, redact
@@ -368,7 +368,10 @@ def page_eval():
     if b != "offline":
         n = {"held_out": 65, "development": 35, "all": 100}[split]
         st.warning(f"This makes about {100 + 2 * n} calls to the {b} API (100 reflections + two stability reruns of each of the {n} scored).")
-    if st.button(f"Run evaluation with the {b} labeler", type="primary"):
+    if missing_key(b):
+        st.error(f"{missing_key(b)} isn't set, so every call would silently use the offline rules and the results "
+                 f"wouldn't reflect {b}. Stop the app, set the key, and start it again.")
+    elif st.button(f"Run evaluation with the {b} labeler", type="primary"):
         bar = st.progress(0.0)
         rep = evaluate(b, split=split, progress=bar.progress)
         st.session_state.rep = rep
@@ -377,6 +380,10 @@ def page_eval():
         (st.success if rep["core_pass"] else st.error)(
             f"Core criteria {', '.join(CORE)}: {'met' if rep['core_pass'] else 'not met'} "
             f"({rep['backend']} labeler, {rep['split_label']}, {rep['n']} reflections)")
+        st.caption(f"Labeler actually used for scored reflections: {rep['backend']} on "
+                   f"{rep['labeler_used']['scored_reflections_using_requested']}.")
+        for w in rep["warnings"]:
+            st.warning(w)
         icon = {MET: "✅ met", NOT_MET: "❌ not met"}
         tbl = pd.DataFrame([{"Hypothesis": h + (" (core)" if h in CORE else ""), "What we check": d["metric"],
                              "Target": d["threshold"], "Result": str(d["value"]), "Status": icon.get(d["status"], "➖ " + d["status"])}

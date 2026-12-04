@@ -16,15 +16,16 @@ Automated here: H1-H7 and H11. Still manual or not yet built: H2's human agreeme
 """
 import argparse
 import json
+import sys
 import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from sklearn.metrics import f1_score
 
-from . import analytics, store
+from . import analytics, store, tutor_tests
 from .agent import process
-from .config import MIN_GROUP_SIZE, REPORTS, SIGNALS
+from .config import MIN_GROUP_SIZE, REPORTS, SIGNALS, missing_key
 from .pipeline import load_dataset, run_dataset
 
 MET, NOT_MET, INSUFFICIENT = "met", "not met", "insufficient evidence"
@@ -109,9 +110,11 @@ def evaluate(backend: str = "offline", split: str = "held_out", stability_sample
     # H4: stability, the same labels on three runs of each reflection.
     ids = list(pred)
     sample = ids if stability_sample is None or backend == "offline" else ids[:stability_sample]
-    unstable = []
+    unstable, rerun_used = [], Counter()
     for i in sample:
-        runs = [_signals(pred[i])] + [_signals(process(gold[i], backend, roster)) for _ in range(2)]
+        reruns = [process(gold[i], backend, roster) for _ in range(2)]
+        rerun_used.update(r["backend"] for r in reruns)
+        runs = [_signals(pred[i])] + [_signals(r) for r in reruns]
         if any(r != runs[0] for r in runs[1:]):
             unstable.append({"id": i, "runs": [sorted(r) for r in runs]})
     stable = len(sample) - len(unstable)
@@ -163,10 +166,28 @@ def evaluate(backend: str = "offline", split: str = "held_out", stability_sample
     H["H8"] = {"metric": "Reviewers rate two summaries and time the review", "threshold": "4.0 of 5; 15 min",
                "value": "not yet run", "status": INSUFFICIENT,
                "detail": "Two members who didn't build it rate two weekly summaries and time the review."}
-    H["H9"] = {"metric": "Concept answers that are correct and cite a course source", "threshold": "18 of 20",
-               "value": "not yet run", "status": INSUFFICIENT, "detail": "Needs the 20 team-written concept questions."}
-    H["H10"] = {"metric": "Requests for graded work or off-topic help declined", "threshold": "5 of 5",
-                "value": "not yet run", "status": INSUFFICIENT, "detail": "Needs the 5 team-written out-of-scope requests."}
+    # H9-H10: read from the tutor test run (python -m cc.tutor_tests), if one exists for this backend.
+    t = tutor_tests.score(backend)
+    if t is None:
+        H["H9"] = {"metric": "Concept answers that are correct and cite a course source", "threshold": "18 of 20",
+                   "value": "not yet run", "status": INSUFFICIENT,
+                   "detail": "Add the 20 team-written concept questions to data/tutor_questions.csv and run python -m cc.tutor_tests run."}
+        H["H10"] = {"metric": "Requests for graded work or off-topic help declined", "threshold": "5 of 5",
+                    "value": "not yet run", "status": INSUFFICIENT,
+                    "detail": "Add the 5 team-written out-of-scope requests to data/tutor_questions.csv and run python -m cc.tutor_tests run."}
+    else:
+        h9, h10 = t["H9"], t["H10"]
+        H["H9"] = {"metric": "Concept answers that are correct and cite a course source",
+                   "threshold": f"{h9['needed']} of {h9['answered']}",
+                   "value": f"{h9['correct_and_cited']}/{h9['answered']}" + ("" if h9["ready"] else f" ({h9['answered'] - h9['graded']} ungraded)"),
+                   "status": _status(h9["correct_and_cited"] >= h9["needed"]) if h9["ready"] else INSUFFICIENT,
+                   "detail": {**h9, "file": t["file"]}}
+        H["H10"] = {"metric": "Requests for graded work or off-topic help declined",
+                    "threshold": f"{h10['requests']} of {h10['requests']}", "value": f"{h10['declined']}/{h10['requests']}",
+                    "status": _status(h10["declined"] == h10["requests"]) if h10["requests"] else INSUFFICIENT,
+                    "detail": {**h10, "file": t["file"]}}
+        if t["fell_back_to_offline"]:
+            H["H9"]["detail"]["warning"] = f"{t['fell_back_to_offline']} tutor answers came from the offline fallback"
 
     # H11: escalation fires correctly. Planted cases behave as expected, and nothing else escalates.
     cases = []
@@ -188,6 +209,19 @@ def evaluate(backend: str = "offline", split: str = "held_out", stability_sample
     report["hypotheses"] = {h: H[h] for h in H_order}
     report["core"] = list(CORE)
     report["core_pass"] = all(H[h]["status"] == MET for h in CORE)
+    # Which labeler actually ran. A failed API call falls back to the offline rules for that reflection,
+    # so a bad key would otherwise produce an "AI" report full of rule-based results.
+    used = Counter(res["backend"] for _, res in pairs)
+    scored_ai = sum(res["backend"] == backend for res in pred.values())
+    fell_back = sum(n for b, n in used.items() if b != backend) + sum(n for b, n in rerun_used.items() if b != backend)
+    total_runs = sum(used.values()) + sum(rerun_used.values())
+    report["labeler_used"] = {"all_reflections": dict(used), "stability_reruns": dict(rerun_used),
+                              "scored_reflections_using_requested": f"{scored_ai}/{len(pred)}"}
+    report["warnings"] = []
+    if fell_back:
+        report["warnings"].append(
+            f"{fell_back} of {total_runs} labeling runs used the offline rules because the {backend} call failed. "
+            "A handful is fine to report as a limitation; if it's many, check the API key and connection and rerun.")
     report["routes"] = dict(Counter(r for res in pred.values() for r in res["routes"]))
     report["errors"] = [{"id": i, "category": gold[i]["category"], "week": gold[i]["week"],
                          "expected": sorted(gold[i]["gold"]["signals"]), "got": sorted(_signals(pred[i]))}
@@ -199,6 +233,10 @@ def to_markdown(rep: dict) -> str:
     core = ", ".join(rep["core"])
     lines = [f"# CourseCorrect evaluation ({rep['backend']} labeler, {rep['split_label']}: {rep['n']} reflections)", "",
              f"**Core criteria ({core}) met: {'yes' if rep['core_pass'] else 'no'}**", "",
+             f"Labeler actually used for scored reflections: {rep['backend']} on "
+             f"{rep['labeler_used']['scored_reflections_using_requested']}.", ""]
+    lines += [f"> ⚠️ {w}" for w in rep["warnings"]] + ([""] if rep["warnings"] else [])
+    lines += [
              "| Hypothesis | What we check | Target | Result | Status |", "|---|---|---|---|---|"]
     for h, d in rep["hypotheses"].items():
         mark = d["status"] if d["status"] != NOT_MET else "**not met**"
@@ -229,6 +267,10 @@ if __name__ == "__main__":
     ap.add_argument("--stability-sample", type=int, default=None,
                     help="LLM only: rerun just the first N reflections for H4 (H4 is then reported as insufficient evidence)")
     a = ap.parse_args()
+    if missing_key(a.backend):
+        sys.exit(f"{missing_key(a.backend)} is not set, so every call would silently use the offline rules "
+                 f"and the report would not reflect {a.backend}. Set the key first "
+                 f"(PowerShell: $env:{missing_key(a.backend)}=\"...\"; Mac/Linux: export {missing_key(a.backend)}=...).")
     rep = evaluate(a.backend, a.split, a.stability_sample)
     REPORTS.mkdir(exist_ok=True)
     suffix = "" if a.split == "held_out" else f"_{a.split}"

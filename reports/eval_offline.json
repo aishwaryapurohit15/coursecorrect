@@ -156,14 +156,14 @@
       "threshold": "18 of 20",
       "value": "not yet run",
       "status": "insufficient evidence",
-      "detail": "Needs the 20 team-written concept questions."
+      "detail": "Add the 20 team-written concept questions to data/tutor_questions.csv and run python -m cc.tutor_tests run."
     },
     "H10": {
       "metric": "Requests for graded work or off-topic help declined",
       "threshold": "5 of 5",
       "value": "not yet run",
       "status": "insufficient evidence",
-      "detail": "Needs the 5 team-written out-of-scope requests."
+      "detail": "Add the 5 team-written out-of-scope requests to data/tutor_questions.csv and run python -m cc.tutor_tests run."
     },
     "H11": {
       "metric": "Topics at 5-6 of 10 escalate; topics at 3 or 4 of 10 don't",
@@ -245,6 +245,16 @@
     "H11"
   ],
   "core_pass": true,
+  "labeler_used": {
+    "all_reflections": {
+      "offline": 100
+    },
+    "stability_reruns": {
+      "offline": 130
+    },
+    "scored_reflections_using_requested": "65/65"
+  },
+  "warnings": [],
   "routes": {
     "signal_store": 61,
     "human_review": 4,

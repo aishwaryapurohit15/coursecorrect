@@ -159,6 +159,20 @@ Rules:
 - You are not a crisis service. If a student seems distressed, kindly point them to office hours and the NYU Wellness Exchange (24/7)."""
 
 
+def source_line(concepts: list[dict], limit: int = 2) -> str:
+    """Cite where the answer came from: the module (and its readings) of the top concepts used.
+    Added by code, not the model, so every course answer cites a course source the same way."""
+    seen, parts = set(), []
+    for c in concepts[:limit]:
+        m = module_for_week(c["week"]) or {}
+        if c["module"] in seen:
+            continue
+        seen.add(c["module"])
+        readings = "; ".join(m.get("readings") or [])
+        parts.append(f"Module {c['module']} ({c['module_title']})" + (f": {readings}" if readings else ""))
+    return "📖 *Source in the course:* " + " · ".join(parts) if parts else ""
+
+
 def _context_text(week: int, concepts: list[dict]) -> str:
     import json
     m = module_for_week(week) or {}
@@ -255,10 +269,13 @@ def respond(question: str, week: int, backend: str = "offline", history: list[di
     concepts = [c for _, c in ranked]
 
     # 5. Answer: LLM when configured, otherwise (or on failure) the retrieval-based fallback.
+    def cited(text):
+        return text if "Where to read more" in text else (text + "\n\n" + source_line(concepts)).strip()
+
     if backend in ("claude", "openai"):
         try:
             fn = answer_claude if backend == "claude" else answer_openai
-            return out(fn(clean, week, concepts, history), "answer", concepts, backend)
+            return out(cited(fn(clean, week, concepts, history)), "answer", concepts, backend)
         except Exception as e:  # network, auth, refusal...
             notes.append(f"The {backend} model wasn't available ({type(e).__name__}), so this answer comes straight from the course model.")
-    return out(offline_answer(clean, week, ranked), "answer", concepts, "offline")
+    return out(cited(offline_answer(clean, week, ranked)), "answer", concepts, "offline")

@@ -2,6 +2,8 @@
 
 **Core criteria (H1, H3, H5, H6, H11) met: yes**
 
+Labeler actually used for scored reflections: offline on 65/65.
+
 | Hypothesis | What we check | Target | Result | Status |
 |---|---|---|---|---|
 | H1 | Planted class issues rank in their week's top three | 3 of 3 | 3/3 | met |

@@ -70,6 +70,16 @@ SUPPORT_MESSAGE = (
 FOLLOWUP_MESSAGE = "Thanks. You asked for follow-up, so your instructor will see your name on their follow-up list."
 
 
+API_KEY_ENV = {"claude": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
+
+
+def missing_key(backend: str) -> str | None:
+    """Name of the API key env var the backend needs but doesn't have, else None.
+    Without a key every call silently falls back to the offline rules."""
+    env = API_KEY_ENV.get(backend)
+    return env if env and not os.getenv(env) else None
+
+
 def default_backend() -> str:
     forced = os.getenv("CC_BACKEND")
     if forced:
