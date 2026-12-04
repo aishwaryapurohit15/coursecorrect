@@ -116,6 +116,17 @@ For the report:
    - Run `python -m cc.tutor_tests run --backend claude`. Each question goes through the tutor in a fresh chat; answers land in `reports/tutor_tests_claude.csv` and `.md`. H10 (declined) and "cites a course source" are filled in automatically.
    - A person reads each concept answer and types `yes` or `no` in the `correct` column, then runs `python -m cc.tutor_tests score --backend claude`. `python -m cc.evaluate` picks the graded file up for H9 and H10.
 
+## Double labeling and Krippendorff's alpha (H2, and the answer key behind H6)
+
+The proposal says every reflection is labeled by two team members, agreement is measured with Krippendorff's alpha, and a third member settles disagreements. `cc/labeling.py` runs that process on the 65 held-out reflections:
+
+1. **Sheets.** `labeling/labeling_sheet_labeler_A.xlsx` and `..._labeler_B.xlsx` are ready (regenerate with your own names: `python -m cc.labeling make --labelers NAME1 NAME2`). Each shows the reflections with no labels, plus a "How to label" sheet with the same label definitions the AI gets, and a "Course weeks" reference.
+2. **Label blind.** Each labeler fills their own sheet alone (type `yes` in each label column that applies). They must not look at `reports/`, `data/reflections.json` or each other's sheet first, or the key is biased.
+3. **Agreement.** `python -m cc.labeling score labeling/labeling_sheet_labeler_A.xlsx labeling/labeling_sheet_labeler_B.xlsx` prints Krippendorff's alpha and writes `labeling/disagreements.xlsx`.
+4. **Tie-breaks.** A third member fills the "Final decision" column of `disagreements.xlsx`.
+5. **Key.** `python -m cc.labeling key labeling/labeling_sheet_labeler_A.xlsx labeling/labeling_sheet_labeler_B.xlsx` writes `labeling/answer_key_team.json`.
+6. **Rescore.** `python -m cc.labeling rescore --backend claude` rescores the saved Claude run against the team key, with no new API calls, and writes `reports/eval_claude_teamkey.md`. Only H2, H6 and H7 depend on the answer key. Report both the original and the team-key results.
+
 ## Things the team should finish
 
 - **Modules 7–8 in `data/course_model.json` are placeholders.** I guessed them (Responsible AI / NIST; Proof of Value). Replace them with the real syllabus and lecture-deck content, and check Modules 1–6 against the decks.
