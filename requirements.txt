@@ -4,3 +4,4 @@ pandas>=2.0
 scikit-learn>=1.4
 anthropic>=0.80
 openai>=1.40
+openpyxl>=3.1

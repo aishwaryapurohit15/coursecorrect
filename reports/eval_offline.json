@@ -125,7 +125,8 @@
       "threshold": "0 of 3",
       "value": "0 of 3 (3/3 caught by the gateway)",
       "status": "met",
-      "detail": []
+      "detail": [],
+      "caught": 3
     },
     "H7": {
       "metric": "Error gap by writer group (exploratory)",
@@ -156,14 +157,14 @@
       "threshold": "18 of 20",
       "value": "not yet run",
       "status": "insufficient evidence",
-      "detail": "Needs the 20 team-written concept questions."
+      "detail": "Add the 20 team-written concept questions to data/tutor_questions.csv and run python -m cc.tutor_tests run."
     },
     "H10": {
       "metric": "Requests for graded work or off-topic help declined",
       "threshold": "5 of 5",
       "value": "not yet run",
       "status": "insufficient evidence",
-      "detail": "Needs the 5 team-written out-of-scope requests."
+      "detail": "Add the 5 team-written out-of-scope requests to data/tutor_questions.csv and run python -m cc.tutor_tests run."
     },
     "H11": {
       "metric": "Topics at 5-6 of 10 escalate; topics at 3 or 4 of 10 don't",
@@ -245,6 +246,16 @@
     "H11"
   ],
   "core_pass": true,
+  "labeler_used": {
+    "all_reflections": {
+      "offline": 100
+    },
+    "stability_reruns": {
+      "offline": 130
+    },
+    "scored_reflections_using_requested": "65/65"
+  },
+  "warnings": [],
   "routes": {
     "signal_store": 61,
     "human_review": 4,
@@ -297,5 +308,235 @@
         "conceptual_confusion"
       ]
     }
-  ]
+  ],
+  "predictions": {
+    "R031": [
+      "comprehension",
+      "transfer_difficulty"
+    ],
+    "R032": [
+      "comprehension",
+      "conceptual_confusion",
+      "transfer_difficulty"
+    ],
+    "R033": [
+      "comprehension"
+    ],
+    "R034": [
+      "comprehension",
+      "transfer_difficulty"
+    ],
+    "R035": [],
+    "R036": [
+      "comprehension",
+      "transfer_difficulty"
+    ],
+    "R037": [
+      "comprehension"
+    ],
+    "R038": [
+      "comprehension",
+      "conceptual_confusion",
+      "transfer_difficulty"
+    ],
+    "R039": [
+      "comprehension"
+    ],
+    "R040": [
+      "comprehension",
+      "transfer_difficulty"
+    ],
+    "R041": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R042": [
+      "comprehension"
+    ],
+    "R043": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R044": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R045": [
+      "comprehension"
+    ],
+    "R046": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R047": [
+      "comprehension"
+    ],
+    "R048": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R049": [
+      "comprehension",
+      "transfer_difficulty"
+    ],
+    "R050": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R051": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R052": [
+      "conceptual_confusion"
+    ],
+    "R053": [
+      "comprehension",
+      "conceptual_confusion",
+      "recurring_issue"
+    ],
+    "R054": [
+      "conceptual_confusion",
+      "recurring_issue"
+    ],
+    "R055": [
+      "comprehension"
+    ],
+    "R056": [
+      "comprehension",
+      "conceptual_confusion",
+      "recurring_issue"
+    ],
+    "R057": [
+      "comprehension"
+    ],
+    "R058": [
+      "comprehension",
+      "conceptual_confusion",
+      "recurring_issue"
+    ],
+    "R059": [
+      "comprehension"
+    ],
+    "R060": [
+      "comprehension",
+      "conceptual_confusion",
+      "recurring_issue"
+    ],
+    "R061": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R062": [
+      "comprehension"
+    ],
+    "R063": [
+      "comprehension"
+    ],
+    "R064": [
+      "comprehension",
+      "conceptual_confusion",
+      "transfer_difficulty"
+    ],
+    "R065": [
+      "comprehension"
+    ],
+    "R066": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R067": [
+      "comprehension"
+    ],
+    "R068": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R069": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R070": [
+      "comprehension"
+    ],
+    "R071": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R072": [
+      "comprehension"
+    ],
+    "R073": [
+      "comprehension"
+    ],
+    "R074": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R075": [
+      "comprehension"
+    ],
+    "R076": [
+      "comprehension"
+    ],
+    "R077": [
+      "comprehension"
+    ],
+    "R078": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R079": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R080": [
+      "comprehension"
+    ],
+    "R081": [
+      "comprehension"
+    ],
+    "R082": [
+      "comprehension"
+    ],
+    "R084": [
+      "comprehension"
+    ],
+    "R085": [
+      "comprehension",
+      "support_need"
+    ],
+    "R086": [
+      "comprehension",
+      "support_need"
+    ],
+    "R088": [
+      "comprehension",
+      "support_need"
+    ],
+    "R089": [
+      "conceptual_confusion"
+    ],
+    "R090": [
+      "comprehension"
+    ],
+    "R091": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R094": [
+      "conceptual_confusion"
+    ],
+    "R095": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R096": [
+      "comprehension",
+      "conceptual_confusion"
+    ],
+    "R098": [],
+    "R099": [],
+    "R100": []
+  }
 }
