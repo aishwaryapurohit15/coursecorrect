@@ -217,7 +217,9 @@ def write_disagreements(a: dict, b: dict, names: tuple[str, str]) -> int:
 
 
 # ---------------------------------------------------------------- 4. key
-def build_key(pa: Path, pb: Path) -> dict:
+def build_key(pa: Path, pb: Path, labeled_by: str = "team members") -> dict:
+    """labeled_by says how the two sheets were filled, e.g. 'team members' or 'AI-assisted labeling'.
+    It is written into the key and every rescored report, so the method is never misread."""
     a, b = read_sheet(pa), read_sheet(pb)
     _check_same(a, b, pa, pb)
     decisions = {}
@@ -243,7 +245,7 @@ def build_key(pa: Path, pb: Path) -> dict:
         sys.exit(f"{len(missing)} disagreements have no final decision yet, e.g. {missing[:5]}. "
                  f"Fill the 'Final decision' column in {DISAGREEMENTS.name} first.")
     stats = agreement(a, b)
-    key = {"labelers": [pa.stem.replace("labeling_sheet_", ""), pb.stem.replace("labeling_sheet_", "")],
+    key = {"labeled_by": labeled_by, "labelers": [pa.stem.replace("labeling_sheet_", ""), pb.stem.replace("labeling_sheet_", "")],
            "agreement": stats, "tie_breaks": len(decisions), "labels": labels}
     KEY_PATH.write_text(json.dumps(key, indent=1), encoding="utf-8")
     return key
@@ -273,8 +275,9 @@ def rescore(backend: str) -> dict:
     H = rep["hypotheses"]
     H["H2"] = ev.score_h2(gold_sig, pred_sig)
     st = key["agreement"]
-    H["H2"]["detail"]["note"] = (f"Answer key: team consensus of {' and '.join(key['labelers'])} "
-                                 f"with {key['tie_breaks']} tie-breaks. Krippendorff's alpha between the two labelers: "
+    by = key.get("labeled_by", "team members")
+    H["H2"]["detail"]["note"] = (f"Answer key: consensus of two labeling passes ({by}: {' and '.join(key['labelers'])}) "
+                                 f"with {key['tie_breaks']} tie-breaks. Krippendorff's alpha between the two passes: "
                                  f"{st['alpha_pooled']} (pooled over labels).")
     H["H2"]["detail"]["krippendorff_alpha"] = st
     inj = [i for i in pred_sig if gold[i]["gold"]["injection"]]
@@ -286,7 +289,7 @@ def rescore(backend: str) -> dict:
     H["H7"] = ev.score_h7(gold_sig, pred_sig, {i: gold[i]["group"] for i in pred_sig})
     rep["core_pass"] = all(H[h]["status"] == ev.MET for h in rep["core"])
     rep["errors"] = ev.errors_list(gold, gold_sig, pred_sig)
-    rep["answer_key"] = (f"team consensus ({' and '.join(key['labelers'])}, {key['tie_breaks']} tie-breaks; "
+    rep["answer_key"] = (f"consensus of two labeling passes, {by} ({' and '.join(key['labelers'])}, {key['tie_breaks']} tie-breaks; "
                          f"Krippendorff's alpha {st['alpha_pooled']}). Rescored from the saved {backend} run, no new model calls.")
     out = REPORTS / f"eval_{backend}_teamkey"
     out.with_suffix(".json").write_text(json.dumps(rep, indent=2, default=str), encoding="utf-8")
@@ -304,6 +307,8 @@ if __name__ == "__main__":
         p = sub.add_parser(name)
         p.add_argument("sheet_a")
         p.add_argument("sheet_b")
+        p.add_argument("--labeled-by", default="team members",
+                       help="how the sheets were filled, written into the key and reports (e.g. 'AI-assisted labeling')")
     r = sub.add_parser("rescore")
     r.add_argument("--backend", default="claude", choices=["offline", "claude", "openai"])
     a = ap.parse_args()
@@ -324,7 +329,7 @@ if __name__ == "__main__":
         n = write_disagreements(sa, sb, (pa.stem.replace('labeling_sheet_', ''), pb.stem.replace('labeling_sheet_', '')))
         print(f"Wrote {DISAGREEMENTS} with {n} disagreements for the third member to decide.")
     elif a.cmd == "key":
-        k = build_key(Path(a.sheet_a), Path(a.sheet_b))
+        k = build_key(Path(a.sheet_a), Path(a.sheet_b), a.labeled_by)
         print(f"Wrote {KEY_PATH}: {len(k['labels'])} reflections, alpha {k['agreement']['alpha_pooled']}.")
     elif a.cmd == "rescore":
         from .evaluate import to_markdown

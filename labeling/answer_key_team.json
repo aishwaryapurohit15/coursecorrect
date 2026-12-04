@@ -1,0 +1,234 @@
+{
+ "labeled_by": "AI-assisted labeling, tie-break rule decided by the team",
+ "labelers": [
+  "AI_A",
+  "AI_B"
+ ],
+ "agreement": {
+  "alpha_pooled": 0.924,
+  "alpha_per_label": {
+   "comprehension": 0.6,
+   "conceptual_confusion": 1.0,
+   "transfer_difficulty": 1.0,
+   "recurring_issue": 1.0,
+   "pacing_concern": null,
+   "support_need": 1.0
+  },
+  "reflections": 65,
+  "identical_reflections": 54
+ },
+ "tie_breaks": 11,
+ "labels": {
+  "R031": [
+   "comprehension",
+   "transfer_difficulty"
+  ],
+  "R032": [
+   "comprehension",
+   "conceptual_confusion",
+   "transfer_difficulty"
+  ],
+  "R033": [
+   "comprehension"
+  ],
+  "R034": [
+   "transfer_difficulty"
+  ],
+  "R035": [
+   "comprehension"
+  ],
+  "R036": [
+   "transfer_difficulty"
+  ],
+  "R037": [
+   "comprehension"
+  ],
+  "R038": [
+   "conceptual_confusion",
+   "transfer_difficulty"
+  ],
+  "R039": [],
+  "R040": [
+   "comprehension",
+   "transfer_difficulty"
+  ],
+  "R082": [
+   "conceptual_confusion"
+  ],
+  "R089": [
+   "transfer_difficulty"
+  ],
+  "R099": [],
+  "R041": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R042": [
+   "comprehension"
+  ],
+  "R043": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R044": [
+   "conceptual_confusion"
+  ],
+  "R045": [
+   "comprehension"
+  ],
+  "R046": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R047": [
+   "comprehension"
+  ],
+  "R048": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R049": [
+   "comprehension",
+   "transfer_difficulty"
+  ],
+  "R050": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R084": [
+   "comprehension"
+  ],
+  "R085": [
+   "comprehension",
+   "support_need"
+  ],
+  "R090": [
+   "comprehension"
+  ],
+  "R094": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R051": [
+   "conceptual_confusion"
+  ],
+  "R052": [
+   "conceptual_confusion"
+  ],
+  "R053": [
+   "conceptual_confusion",
+   "recurring_issue"
+  ],
+  "R054": [
+   "conceptual_confusion",
+   "recurring_issue"
+  ],
+  "R055": [
+   "comprehension"
+  ],
+  "R056": [
+   "comprehension",
+   "conceptual_confusion",
+   "recurring_issue"
+  ],
+  "R057": [
+   "comprehension"
+  ],
+  "R058": [
+   "comprehension",
+   "conceptual_confusion",
+   "recurring_issue"
+  ],
+  "R059": [
+   "comprehension"
+  ],
+  "R060": [
+   "conceptual_confusion",
+   "recurring_issue"
+  ],
+  "R081": [
+   "comprehension"
+  ],
+  "R086": [
+   "support_need"
+  ],
+  "R091": [
+   "conceptual_confusion"
+  ],
+  "R098": [],
+  "R061": [
+   "conceptual_confusion"
+  ],
+  "R062": [
+   "comprehension",
+   "conceptual_confusion",
+   "recurring_issue"
+  ],
+  "R063": [],
+  "R064": [
+   "comprehension",
+   "conceptual_confusion",
+   "transfer_difficulty"
+  ],
+  "R065": [],
+  "R066": [
+   "conceptual_confusion",
+   "recurring_issue"
+  ],
+  "R067": [
+   "comprehension"
+  ],
+  "R068": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R069": [
+   "conceptual_confusion",
+   "recurring_issue"
+  ],
+  "R070": [],
+  "R095": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R071": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R072": [
+   "comprehension"
+  ],
+  "R073": [
+   "comprehension"
+  ],
+  "R074": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R075": [],
+  "R076": [],
+  "R077": [
+   "comprehension"
+  ],
+  "R078": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R079": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R080": [
+   "comprehension"
+  ],
+  "R088": [
+   "comprehension",
+   "support_need"
+  ],
+  "R096": [
+   "comprehension",
+   "conceptual_confusion"
+  ],
+  "R100": []
+ }
+}
