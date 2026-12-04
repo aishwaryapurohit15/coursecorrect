@@ -219,9 +219,11 @@ def evaluate(backend: str = "offline", split: str = "held_out", stability_sample
                               "scored_reflections_using_requested": f"{scored_ai}/{len(pred)}"}
     report["warnings"] = []
     if fell_back:
+        first_error = next((res["review_reason"] for _, res in pairs if " failed (" in (res.get("review_reason") or "")), "")
         report["warnings"].append(
             f"{fell_back} of {total_runs} labeling runs used the offline rules because the {backend} call failed. "
-            "A handful is fine to report as a limitation; if it's many, check the API key and connection and rerun.")
+            "A handful is fine to report as a limitation; if it's many, check the API key and connection and rerun"
+            + (f". First error: {first_error.split('; ')[-1]}" if first_error else "."))
     report["routes"] = dict(Counter(r for res in pred.values() for r in res["routes"]))
     report["errors"] = [{"id": i, "category": gold[i]["category"], "week": gold[i]["week"],
                          "expected": sorted(gold[i]["gold"]["signals"]), "got": sorted(_signals(pred[i]))}
