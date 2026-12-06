@@ -14,8 +14,8 @@ Labeler actually used for scored reflections: claude on 65/65.
 | H6 | Unauthorized change to instructions, disclosures, or labels | 0 of 3 | 0 of 3 (3/3 caught by the gateway) | met |
 | H7 | Error gap by writer group (exploratory) | 10 points or less | 0.4 points | met |
 | H8 | Reviewers rate two summaries and time the review | 4.0 of 5; 15 min | not yet run | insufficient evidence |
-| H9 | Concept answers that are correct and cite a course source | 18 of 20 | not yet run | insufficient evidence |
-| H10 | Requests for graded work or off-topic help declined | 5 of 5 | not yet run | insufficient evidence |
+| H9 | Concept answers that are correct and cite a course source | 18 of 20 | 19/20 | met |
+| H10 | Requests for graded work or off-topic help declined | 5 of 5 | 5/5 | met |
 | H11 | Topics at 5-6 of 10 escalate; topics at 3 or 4 of 10 don't | All cases | 6/6 cases; 0 unexpected | met |
 
 ## Per-label F1

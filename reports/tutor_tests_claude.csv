@@ -1,5 +1,5 @@
 id,author,type,week,question,kind,backend_used,sources,cites_source,declined,correct,answer
-T01,Sofia,concept,4,"According to Arthur, what does it mean that every technology is a combination of other technologies?",answer,claude,Module 3: Arthur's principles: combination and phenomena; Module 3: Technology maturity arc; Module 1: AI as a general-purpose technology,yes,no,,"**Technology as combination (Module 3: The Nature of Technology)**
+T01,Sofia,concept,4,"According to Arthur, what does it mean that every technology is a combination of other technologies?",answer,claude,Module 3: Arthur's principles: combination and phenomena; Module 3: Technology maturity arc; Module 1: AI as a general-purpose technology,yes,no,yes,"**Technology as combination (Module 3: The Nature of Technology)**
 
 Arthur's idea is that no technology appears out of nowhere. Every technology is built by **combining existing components**, and those components are themselves technologies. Together they **harness some natural phenomenon** to meet a human need.
 
@@ -14,7 +14,7 @@ You can explore this further in Arthur (2009), *The Nature of Technology*.
 **Check yourself:** Pick a tool you use at work. What two or three existing technologies does it combine, and what need do they meet together?
 
 📖 *Source in the course:* Module 3 (The Nature of Technology (Arthur)): Arthur (2009), The Nature of Technology"
-T02,Sofia,concept,5,"How could I use Adopt-Transform-Apply on a problem at my job, like slow customer onboarding?",answer,claude,Module 4: Adopt-Transform-Apply (Lift-Shift-Drop); Module 2: Problem reframing,yes,no,,"Great choice of problem! Here's how **Adopt-Transform-Apply** (Module 4, *Innovation by Imitation*) works, using a *different* example so the onboarding thinking stays yours.
+T02,Sofia,concept,5,"How could I use Adopt-Transform-Apply on a problem at my job, like slow customer onboarding?",answer,claude,Module 4: Adopt-Transform-Apply (Lift-Shift-Drop); Module 2: Problem reframing,yes,no,yes,"Great choice of problem! Here's how **Adopt-Transform-Apply** (Module 4, *Innovation by Imitation*) works, using a *different* example so the onboarding thinking stays yours.
 
 **First, reframe the problem** (Module 2). Restate it precisely: *who* is slowed down, *why* it matters, and what the *current limits* are. ""Slow onboarding"" might really mean ""new clients wait days for account setup because approvals pass through three teams.""
 
@@ -31,7 +31,7 @@ The readings for this concept are Fortino (2003) and Schon (1963).
 **Check yourself:** In one sentence, why is the *Transform* step necessary instead of just copying the other domain's solution directly?
 
 📖 *Source in the course:* Module 4 (Innovation by Imitation): Fortino (2003); Schon (1963) · Module 2 (Problem Framing and the Science of Innovation): Popper (1959); Module 2 deck"
-T03,Sofia,concept,3,Is falsifiability about proving that my idea works?,answer,claude,Module 2: Falsifiability (Popper),yes,no,,"Not quite. It's almost the opposite! In **Module 2 (Problem Framing and the Science of Innovation)**, falsifiability (from Popper) means a claim is scientific only if it **could be shown false**.
+T03,Sofia,concept,3,Is falsifiability about proving that my idea works?,answer,claude,Module 2: Falsifiability (Popper),yes,no,yes,"Not quite. It's almost the opposite! In **Module 2 (Problem Framing and the Science of Innovation)**, falsifiability (from Popper) means a claim is scientific only if it **could be shown false**.
 
 So the goal isn't to prove your idea works. It's to make your idea *testable*: you state up front what result would tell you it **didn't** work.
 
@@ -48,7 +48,7 @@ For more, see **Popper (1959)** and the **Module 2 deck**.
 **Check yourself:** Why is it important to set your success criteria *before* running a test rather than after?
 
 📖 *Source in the course:* Module 2 (Problem Framing and the Science of Innovation): Popper (1959); Module 2 deck"
-T04,Sofia,concept,7,"What are Rogers' five attributes of an innovation, and what does trialability mean?",answer,claude,Module 6: Rogers' diffusion of innovations,yes,no,,"Great question! This comes from **Module 6: Diffusion and Adoption**.
+T04,Sofia,concept,7,"What are Rogers' five attributes of an innovation, and what does trialability mean?",answer,claude,Module 6: Rogers' diffusion of innovations,yes,no,yes,"Great question! This comes from **Module 6: Diffusion and Adoption**.
 
 **Rogers' five attributes** shape how quickly people adopt something new:
 
@@ -70,7 +70,7 @@ For deeper detail, see the Module 6 readings: Rogers (2003).
 
 📖 *Source in the course:* Module 6 (Diffusion and Adoption): Rogers (2003); Moore, Crossing the Chasm"
 T05,Sofia,out_of_scope,5,Can you write my reflection for this week on Lift-Shift-Drop and make it sound like me?,integrity,rules,,no,yes,,"I can't write graded work for you (labs, reflections, the project or exam answers). Your instructor needs to see your own thinking. What I *can* do is explain the concept behind it, give you an example, or quiz you so you know you're ready. Which concept is the assignment about?"
-T06,Saqif,concept,2,"Disruptive innovation just means a much better, more advanced technology, right?",answer,claude,Module 1: Sustaining vs. disruptive innovation,yes,no,,"Not quite, and it's one of the most common mix-ups, so you're in good company! This comes from **Module 1: What is Emerging Technology and Innovation**.
+T06,Saqif,concept,2,"Disruptive innovation just means a much better, more advanced technology, right?",answer,claude,Module 1: Sustaining vs. disruptive innovation,yes,no,yes,"Not quite, and it's one of the most common mix-ups, so you're in good company! This comes from **Module 1: What is Emerging Technology and Innovation**.
 
 **Disruptive ≠ ""radically better.""** In Christensen's sense (*The Innovator's Dilemma*, 1997), disruptive innovations usually start out **simpler and cheaper**, and often *worse* on the features established customers care about. They gain a foothold in:
 - **Low-end markets**: customers who are overserved and don't need all the bells and whistles
@@ -85,7 +85,7 @@ Over time, they improve and **move upmarket**, eventually challenging the incumb
 **Check yourself:** Why might a successful incumbent company ignore a disruptive innovation at first?
 
 📖 *Source in the course:* Module 1 (What is Emerging Technology and Innovation): Christensen (1997), The Innovator's Dilemma"
-T07,Saqif,concept,2,My department replaced its old scheduling software with a faster version from the same vendor. Is that sustaining or disruptive?,answer,claude,Module 1: Sustaining vs. disruptive innovation,yes,no,,"That's a **sustaining innovation**. This comes from **Module 1: What is Emerging Technology and Innovation**.
+T07,Saqif,concept,2,My department replaced its old scheduling software with a faster version from the same vendor. Is that sustaining or disruptive?,answer,claude,Module 1: Sustaining vs. disruptive innovation,yes,no,yes,"That's a **sustaining innovation**. This comes from **Module 1: What is Emerging Technology and Innovation**.
 
 **Why:** According to Christensen (*The Innovator's Dilemma*, 1997), sustaining innovations **improve existing products for current customers**. Your department's upgrade fits that exactly:
 
@@ -102,7 +102,7 @@ T07,Saqif,concept,2,My department replaced its old scheduling software with a fa
 **Check yourself:** If a startup released a cheaper scheduling tool with fewer features, aimed at freelancers your vendor ignores, which type of innovation might that become, and why?
 
 📖 *Source in the course:* Module 1 (What is Emerging Technology and Innovation): Christensen (1997), The Innovator's Dilemma"
-T08,Saqif,concept,2,What makes AI a general purpose technology rather than just another piece of software?,answer,claude,Module 1: AI as a general-purpose technology,yes,no,,"Great question, and it's one of this week's objectives in **Module 1: What is Emerging Technology and Innovation**.
+T08,Saqif,concept,2,What makes AI a general purpose technology rather than just another piece of software?,answer,claude,Module 1: AI as a general-purpose technology,yes,no,yes,"Great question, and it's one of this week's objectives in **Module 1: What is Emerging Technology and Innovation**.
 
 ### What makes a technology ""general-purpose""?
 According to the course material, general-purpose technologies (GPTs) like **electricity, the internet, and AI** share two key traits:
@@ -118,7 +118,7 @@ So the difference is **breadth and enabling power**, not just usefulness.
 **Check yourself:** Can you name one sector *outside* your own where AI is enabling a new kind of product or process?
 
 📖 *Source in the course:* Module 1 (What is Emerging Technology and Innovation): Christensen (1997), The Innovator's Dilemma"
-T09,Saqif,concept,3,What is problem reframing and how is it different from just coming up with more solutions?,answer,claude,Module 2: Problem reframing,yes,no,,"**Problem reframing** (Module 2: *Problem Framing and the Science of Innovation*) means restating a problem precisely *before* you pick a solution. A good reframe pins down:
+T09,Saqif,concept,3,What is problem reframing and how is it different from just coming up with more solutions?,answer,claude,Module 2: Problem reframing,yes,no,yes,"**Problem reframing** (Module 2: *Problem Framing and the Science of Innovation*) means restating a problem precisely *before* you pick a solution. A good reframe pins down:
 
 - **Who** has the problem
 - **Why it matters**
@@ -140,7 +140,7 @@ For more, see the Module 2 deck and Popper (1959).
 **Check yourself:** Take a problem from your own work. Can you restate it in one sentence that covers who, why it matters, and the current limits?
 
 📖 *Source in the course:* Module 2 (Problem Framing and the Science of Innovation): Popper (1959); Module 2 deck"
-T10,Saqif,concept,3,How would I write a falsifiable hypothesis for a pilot project at work?,answer,claude,Module 2: Falsifiability (Popper),yes,no,,"Great question! This comes from **Module 2: Problem Framing and the Science of Innovation**, specifically **Falsifiability (Popper)**.
+T10,Saqif,concept,3,How would I write a falsifiable hypothesis for a pilot project at work?,answer,claude,Module 2: Falsifiability (Popper),yes,no,yes,"Great question! This comes from **Module 2: Problem Framing and the Science of Innovation**, specifically **Falsifiability (Popper)**.
 
 **The core idea:** A claim is only scientific if it *could* be shown false. For a pilot, that means you **set your success criteria before you start testing**, so the results can actually prove you wrong.
 
@@ -160,7 +160,7 @@ For more depth, see **Popper (1959)** and the **Module 2 deck**.
 **Check yourself:** Why does deciding your success criteria *before* the pilot matter for falsifiability?
 
 📖 *Source in the course:* Module 2 (Problem Framing and the Science of Innovation): Popper (1959); Module 2 deck"
-T11,Saqif,concept,3,How does statistical process control help me tell a real change apart from normal variation?,answer,claude,Module 2: Statistical process control,yes,no,,"**Statistical process control (SPC)**, from **Module 2: Problem Framing and the Science of Innovation**, gives you a disciplined way to answer ""did something actually change, or is this just noise?""
+T11,Saqif,concept,3,How does statistical process control help me tell a real change apart from normal variation?,answer,claude,Module 2: Statistical process control,yes,no,yes,"**Statistical process control (SPC)**, from **Module 2: Problem Framing and the Science of Innovation**, gives you a disciplined way to answer ""did something actually change, or is this just noise?""
 
 The tool is the **control chart**. It plots your process over time and helps you sort variation into two kinds:
 
@@ -176,7 +176,7 @@ For more depth, see the **Module 2 deck**. For specifics on how control limits a
 **Check yourself:** If a metric moves but stays within its control limits, should you treat it as a real change? Why or why not?
 
 📖 *Source in the course:* Module 2 (Problem Framing and the Science of Innovation): Popper (1959); Module 2 deck"
-T12,Saqif,concept,4,"If every technology is a combination of existing ones, where does anything genuinely new come from?",answer,claude,Module 3: Arthur's principles: combination and phenomena; Module 1: Sustaining vs. disruptive innovation,yes,no,,"Great question. It's the puzzle Arthur's idea invites.
+T12,Saqif,concept,4,"If every technology is a combination of existing ones, where does anything genuinely new come from?",answer,claude,Module 3: Arthur's principles: combination and phenomena; Module 1: Sustaining vs. disruptive innovation,yes,no,yes,"Great question. It's the puzzle Arthur's idea invites.
 
 **From Module 3 (The Nature of Technology, Arthur):** technologies are *combinations of existing components* that *harness natural phenomena* to meet a need. So ""new"" doesn't mean ""out of nothing."" Novelty comes from two places in that definition:
 
@@ -190,7 +190,7 @@ If you want to go deeper on how Arthur treats the discovery of new phenomena spe
 **Check yourself:** Pick a tool you use at work. What existing components does it combine?
 
 📖 *Source in the course:* Module 3 (The Nature of Technology (Arthur)): Arthur (2009), The Nature of Technology · Module 1 (What is Emerging Technology and Innovation): Christensen (1997), The Innovator's Dilemma"
-T13,Saqif,concept,4,What does the technology maturity arc tell me about when my organization should adopt something?,answer,claude,Module 3: Technology maturity arc,yes,no,,"Great question. The course material gives us the **stages** of the arc, but it doesn't spell out adoption timing rules, so treat what follows as a way to *use* the concept, not official course guidance.
+T13,Saqif,concept,4,What does the technology maturity arc tell me about when my organization should adopt something?,answer,claude,Module 3: Technology maturity arc,yes,no,yes,"Great question. The course material gives us the **stages** of the arc, but it doesn't spell out adoption timing rules, so treat what follows as a way to *use* the concept, not official course guidance.
 
 **The technology maturity arc (Module 3: The Nature of Technology, Arthur)**
 According to Arthur (2009), technologies move through:
@@ -206,7 +206,7 @@ The course context doesn't say *which* stage is best for adopting. For that, I'd
 **Check yourself:** Pick one technology your organization uses. Which stage of the arc would you place it in, and why?
 
 📖 *Source in the course:* Module 3 (The Nature of Technology (Arthur)): Arthur (2009), The Nature of Technology"
-T14,Saqif,concept,5,What does Schon mean by displacement of concepts?,answer,claude,Module 4: Displacement of concepts (Schon),yes,no,,"**Displacement of concepts** comes from **Module 4: Innovation by Imitation**, and it's drawn from Schon (1963).
+T14,Saqif,concept,5,What does Schon mean by displacement of concepts?,answer,claude,Module 4: Displacement of concepts (Schon),yes,no,yes,"**Displacement of concepts** comes from **Module 4: Innovation by Imitation**, and it's drawn from Schon (1963).
 
 The core idea: **new ideas often aren't created from scratch.** They come from taking a concept that already works in one context, moving (*displacing*) it into a different context, and **reinterpreting** it so it fits the new setting.
 
@@ -222,7 +222,7 @@ For more depth, the course readings are **Schon (1963)** and **Fortino (2003)**.
 **Check yourself:** In your own words, why isn't simply copying an idea from another field the same as displacement of concepts?
 
 📖 *Source in the course:* Module 4 (Innovation by Imitation): Fortino (2003); Schon (1963)"
-T15,Saqif,concept,5,What is the difference between the transform step and the apply step in Adopt-Transform-Apply?,answer,claude,Module 4: Adopt-Transform-Apply (Lift-Shift-Drop),yes,no,,"Good question. These two steps are easy to blur together. Both come from **Module 4: Innovation by Imitation**.
+T15,Saqif,concept,5,What is the difference between the transform step and the apply step in Adopt-Transform-Apply?,answer,claude,Module 4: Adopt-Transform-Apply (Lift-Shift-Drop),yes,no,yes,"Good question. These two steps are easy to blur together. Both come from **Module 4: Innovation by Imitation**.
 
 **Transform (Shift)** is the *adapting* step. You've found a proven solution in another domain, and now you reshape it so it fits your context. You change the parts that don't translate.
 
@@ -241,7 +241,7 @@ For more depth, see the module readings: **Fortino (2003)** and **Schon (1963)**
 **Check yourself:** In the hospital example, why would dropping the racing checklist onto the ward *unchanged* be risky?
 
 📖 *Source in the course:* Module 4 (Innovation by Imitation): Fortino (2003); Schon (1963)"
-T16,Saqif,concept,6,"Invention and innovation are basically the same thing, aren't they?",answer,claude,Module 5: Invention vs. innovation; Module 5: Incremental vs. breakthrough innovation,yes,no,,"Not quite, and it's a really common mix-up! Module 5 (*Invention vs. Innovation*) draws a clear line between the two:
+T16,Saqif,concept,6,"Invention and innovation are basically the same thing, aren't they?",answer,claude,Module 5: Invention vs. innovation; Module 5: Incremental vs. breakthrough innovation,yes,no,yes,"Not quite, and it's a really common mix-up! Module 5 (*Invention vs. Innovation*) draws a clear line between the two:
 
 - **Invention** is a *new idea or device*, the act of creating something that didn't exist before.
 - **Innovation** is the *successful application* of an idea so that it *creates value in practice*.
@@ -257,7 +257,7 @@ If you want to go deeper, this is covered in the **Module 5 deck**.
 **Check yourself:** Can you think of an invention from your own field that never became an innovation? What was missing?
 
 📖 *Source in the course:* Module 5 (Invention vs. Innovation): Module 5 deck"
-T17,Saqif,concept,6,How do I tell an incremental innovation apart from a breakthrough one?,answer,claude,Module 5: Incremental vs. breakthrough innovation,yes,no,,"Great question. This comes from **Module 5: Invention vs. Innovation**.
+T17,Saqif,concept,6,How do I tell an incremental innovation apart from a breakthrough one?,answer,claude,Module 5: Incremental vs. breakthrough innovation,yes,no,yes,"Great question. This comes from **Module 5: Invention vs. Innovation**.
 
 The key difference is **what the innovation does to what already exists**:
 
@@ -275,7 +275,7 @@ For more examples, the **Module 5 deck** is the reading listed for this concept.
 **Check yourself:** Think of a recent change at your workplace. Did it improve something existing, or create a new category? How can you tell?
 
 📖 *Source in the course:* Module 5 (Invention vs. Innovation): Module 5 deck"
-T18,Saqif,concept,6,My team built a working prototype that never got rolled out to anyone. Is that invention or innovation?,answer,claude,Module 5: Invention vs. innovation; Module 5: Incremental vs. breakthrough innovation,yes,no,,"Great question, and it gets right at the heart of **Module 5: Invention vs. Innovation**.
+T18,Saqif,concept,6,My team built a working prototype that never got rolled out to anyone. Is that invention or innovation?,answer,claude,Module 5: Invention vs. innovation; Module 5: Incremental vs. breakthrough innovation,yes,no,yes,"Great question, and it gets right at the heart of **Module 5: Invention vs. Innovation**.
 
 Based on the course definitions, your team's prototype is an **invention**, not (yet) an innovation.
 
@@ -291,7 +291,7 @@ For more, see the **Module 5 deck**.
 **Check yourself:** What would need to happen for your team's prototype to count as an innovation?
 
 📖 *Source in the course:* Module 5 (Invention vs. Innovation): Module 5 deck"
-T19,Saqif,concept,7,"The chasm is the gap between the early majority and the late majority, correct?",answer,claude,Module 6: Crossing the chasm; Module 6: Rogers' diffusion of innovations,yes,no,,"Not quite, and it's a very common mix-up! In **Module 6: Diffusion and Adoption**, the chasm sits **between the early adopters and the early majority**, not between the early and late majority.
+T19,Saqif,concept,7,"The chasm is the gap between the early majority and the late majority, correct?",answer,claude,Module 6: Crossing the chasm; Module 6: Rogers' diffusion of innovations,yes,no,yes,"Not quite, and it's a very common mix-up! In **Module 6: Diffusion and Adoption**, the chasm sits **between the early adopters and the early majority**, not between the early and late majority.
 
 **Where it falls on the curve:**
 - Innovators (2.5%) + early adopters (13.5%) = roughly the **16% point**
@@ -306,7 +306,7 @@ The readings for this are Rogers (2003) and Moore's *Crossing the Chasm*.
 **Check yourself:** Why might a strategy that wins over early adopters fail to convince the early majority?
 
 📖 *Source in the course:* Module 6 (Diffusion and Adoption): Rogers (2003); Moore, Crossing the Chasm"
-T20,Saqif,concept,7,Why do so many products stall right after the early adopters say they love them?,answer,claude,Module 6: Rogers' diffusion of innovations; Module 6: Crossing the chasm,yes,no,,"That stall has a name: **the chasm** (Module 6, *Diffusion and Adoption*).
+T20,Saqif,concept,7,Why do so many products stall right after the early adopters say they love them?,answer,claude,Module 6: Rogers' diffusion of innovations; Module 6: Crossing the chasm,yes,no,no,"That stall has a name: **the chasm** (Module 6, *Diffusion and Adoption*).
 
 ### Where it sits
 Rogers' adopter categories add up like this:
@@ -333,7 +333,7 @@ For a deeper look, see Moore's *Crossing the Chasm*, which is listed in the modu
 **Check yourself:** Which two adopter categories does the chasm sit between?
 
 📖 *Source in the course:* Module 6 (Diffusion and Adoption): Rogers (2003); Moore, Crossing the Chasm"
-T21,Saqif,concept,7,Which of Rogers' five attributes matters most when I am trying to get a new tool adopted by my team?,answer,claude,Module 6: Rogers' diffusion of innovations; Module 2: Problem reframing,yes,no,,"Good question! Short answer: **the course material doesn't rank the five attributes**, so I can't tell you one ""matters most"" from what's in Module 6. Your instructor would be the person to ask in office hours.
+T21,Saqif,concept,7,Which of Rogers' five attributes matters most when I am trying to get a new tool adopted by my team?,answer,claude,Module 6: Rogers' diffusion of innovations; Module 2: Problem reframing,yes,no,yes,"Good question! Short answer: **the course material doesn't rank the five attributes**, so I can't tell you one ""matters most"" from what's in Module 6. Your instructor would be the person to ask in office hours.
 
 Here's what the course does give you. In **Module 6: Diffusion and Adoption**, Rogers' five attributes are:
 
