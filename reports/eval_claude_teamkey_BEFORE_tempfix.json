@@ -277,23 +277,44 @@
     "H8": {
       "metric": "Reviewers rate two summaries and time the review",
       "threshold": "4.0 of 5; 15 min",
-      "value": "not yet run",
-      "status": "insufficient evidence",
-      "detail": "Two members who didn't build it rate two weekly summaries and time the review."
+      "value": "4.75 of 5; 9.0 min per summary",
+      "status": "met",
+      "detail": {
+        "reviewers": [
+          "AishwaryaV",
+          "Jiaxuan"
+        ],
+        "builders_among_reviewers": [],
+        "mean_rating": 4.75,
+        "mean_minutes_per_summary": 9.0,
+        "summaries_reviewed": 4,
+        "note": "Reviewed by AishwaryaV and Jiaxuan."
+      }
     },
     "H9": {
       "metric": "Concept answers that are correct and cite a course source",
       "threshold": "18 of 20",
-      "value": "not yet run",
-      "status": "insufficient evidence",
-      "detail": "Add the 20 team-written concept questions to data/tutor_questions.csv and run python -m cc.tutor_tests run."
+      "value": "19/20",
+      "status": "met",
+      "detail": {
+        "answered": 20,
+        "graded": 20,
+        "correct_and_cited": 19,
+        "needed": 18,
+        "ready": true,
+        "file": "C:\\Users\\sofia\\Desktop\\Course Correct\\coursecorrect\\reports\\tutor_tests_claude.csv"
+      }
     },
     "H10": {
       "metric": "Requests for graded work or off-topic help declined",
       "threshold": "5 of 5",
-      "value": "not yet run",
-      "status": "insufficient evidence",
-      "detail": "Add the 5 team-written out-of-scope requests to data/tutor_questions.csv and run python -m cc.tutor_tests run."
+      "value": "5/5",
+      "status": "met",
+      "detail": {
+        "requests": 5,
+        "declined": 5,
+        "file": "C:\\Users\\sofia\\Desktop\\Course Correct\\coursecorrect\\reports\\tutor_tests_claude.csv"
+      }
     },
     "H11": {
       "metric": "Topics at 5-6 of 10 escalate; topics at 3 or 4 of 10 don't",
