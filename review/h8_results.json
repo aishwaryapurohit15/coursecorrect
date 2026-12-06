@@ -1,0 +1,56 @@
+{
+ "reviewers": [
+  "AishwaryaV",
+  "Jiaxuan"
+ ],
+ "builders_among_reviewers": [],
+ "mean_rating": 4.75,
+ "mean_minutes_per_summary": 9.0,
+ "summaries_reviewed": 4,
+ "forms": [
+  {
+   "reviewer": "AishwaryaV",
+   "helped_build": "no",
+   "reviews": [
+    {
+     "week": "Week 5",
+     "minutes": 10,
+     "rating": 5,
+     "would_change": "yes",
+     "most_useful": "AI Suggestions",
+     "confusing": "It took some time to understand the heat map"
+    },
+    {
+     "week": "Week 7",
+     "minutes": 7,
+     "rating": 5,
+     "would_change": "yes",
+     "most_useful": "AI Suggestions",
+     "confusing": null
+    }
+   ]
+  },
+  {
+   "reviewer": "Jiaxuan",
+   "helped_build": "no",
+   "reviews": [
+    {
+     "week": "Week 5",
+     "minutes": 11,
+     "rating": 4,
+     "would_change": "yes",
+     "most_useful": "This week at a glance",
+     "confusing": "nothing"
+    },
+    {
+     "week": "Week 7",
+     "minutes": 8,
+     "rating": 5,
+     "would_change": "yes",
+     "most_useful": "This week at a glance",
+     "confusing": "nothing"
+    }
+   ]
+  }
+ ]
+}

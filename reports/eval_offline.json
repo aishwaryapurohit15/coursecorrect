@@ -150,7 +150,7 @@
       "threshold": "4.0 of 5; 15 min",
       "value": "not yet run",
       "status": "insufficient evidence",
-      "detail": "Two members who didn't build it rate two weekly summaries and time the review."
+      "detail": "Two members who didn't build it rate two weekly summaries and time the review (python -m cc.review_h8)."
     },
     "H9": {
       "metric": "Concept answers that are correct and cite a course source",

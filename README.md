@@ -127,6 +127,14 @@ The proposal says every reflection is labeled by two team members, agreement is 
 5. **Key.** `python -m cc.labeling key labeling/labeling_sheet_labeler_A.xlsx labeling/labeling_sheet_labeler_B.xlsx` writes `labeling/answer_key_team.json`.
 6. **Rescore.** `python -m cc.labeling rescore --backend claude` rescores the saved Claude run against the team key, with no new API calls, and writes `reports/eval_claude_teamkey.md`. Only H2, H6 and H7 depend on the answer key. Report both the original and the team-key results.
 
+## H8 reviewer session
+
+Two people who did not build CourseCorrect each review two weekly faculty summaries (Week 5, then Week 7), rate their usefulness out of 5 and are timed. Target: an average of 4.0 or more, and 15 minutes or less per summary.
+
+1. Forms: `review/h8_form_reviewer_A.xlsx` and `..._reviewer_B.xlsx` (regenerate with names: `python -m cc.review_h8 make --reviewers NAME1 NAME2`). The "How it works" tab has the script and the rating scale.
+2. Session: each reviewer opens the Faculty dashboard (Claude mode, dataset processed) for Week 5, then Week 7. The session lead times each review and writes the minutes in; the reviewer fills in the rest.
+3. Score: `python -m cc.review_h8 score review/h8_form_reviewer_A.xlsx review/h8_form_reviewer_B.xlsx`, then `python -m cc.evaluate --backend claude --refresh-tutor` and `python -m cc.labeling rescore --backend claude` to put H8 in the reports (no model calls).
+
 ## Things the team should finish
 
 - **Modules 7–8 in `data/course_model.json` are placeholders.** I guessed them (Responsible AI / NIST; Proof of Value). Replace them with the real syllabus and lecture-deck content, and check Modules 1–6 against the decks.

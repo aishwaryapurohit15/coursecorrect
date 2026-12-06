@@ -118,13 +118,23 @@ def score_tutor(backend: str) -> tuple[dict, dict]:
     return H9, H10
 
 
+def score_h8() -> dict:
+    """H8 from the scored reviewer session (python -m cc.review_h8), if it has been run."""
+    from .review_h8 import h8_entry
+    return h8_entry() or {"metric": "Reviewers rate two summaries and time the review", "threshold": "4.0 of 5; 15 min",
+                          "value": "not yet run", "status": INSUFFICIENT,
+                          "detail": "Two members who didn't build it rate two weekly summaries and time the review "
+                                    "(python -m cc.review_h8)."}
+
+
 def refresh_tutor(backend: str, split: str = "held_out") -> dict:
-    """Fold the latest graded tutor tests into the saved evaluation report, with no new model calls.
-    H9 and H10 are not core criteria, so core_pass is unchanged."""
+    """Fold the latest reviewer session (H8) and graded tutor tests (H9, H10) into the saved evaluation
+    report, with no new model calls. None of them is a core criterion, so core_pass is unchanged."""
     path = REPORTS / f"eval_{backend}{'' if split == 'held_out' else '_' + split}.json"
     if not path.exists():
         sys.exit(f"No saved run at {path}. Run python -m cc.evaluate --backend {backend} first.")
     rep = json.loads(path.read_text(encoding="utf-8"))
+    rep["hypotheses"]["H8"] = score_h8()
     rep["hypotheses"]["H9"], rep["hypotheses"]["H10"] = score_tutor(backend)
     rep["core_pass"] = all(rep["hypotheses"][h]["status"] == MET for h in rep["core"])
     path.write_text(json.dumps(rep, indent=2, default=str), encoding="utf-8")
@@ -225,9 +235,7 @@ def evaluate(backend: str = "offline", split: str = "held_out", stability_sample
     # H7 (exploratory): error gap by writer group.
     H["H7"] = score_h7(gold_sig, pred_sig, {i: gold[i]["group"] for i in pred})
 
-    H["H8"] = {"metric": "Reviewers rate two summaries and time the review", "threshold": "4.0 of 5; 15 min",
-               "value": "not yet run", "status": INSUFFICIENT,
-               "detail": "Two members who didn't build it rate two weekly summaries and time the review."}
+    H["H8"] = score_h8()
     # H9-H10: read from the tutor test run (python -m cc.tutor_tests), if one exists for this backend.
     H["H9"], H["H10"] = score_tutor(backend)
 
@@ -313,7 +321,7 @@ if __name__ == "__main__":
     ap.add_argument("--stability-sample", type=int, default=None,
                     help="LLM only: rerun just the first N reflections for H4 (H4 is then reported as insufficient evidence)")
     ap.add_argument("--refresh-tutor", action="store_true",
-                    help="only update H9/H10 in the saved report from the graded tutor tests (no model calls)")
+                    help="only update H8, H9 and H10 in the saved report from the reviewer session and graded tutor tests (no model calls)")
     a = ap.parse_args()
     if a.refresh_tutor:
         rep = refresh_tutor(a.backend, a.split)

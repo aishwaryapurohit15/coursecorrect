@@ -238,9 +238,19 @@
     "H8": {
       "metric": "Reviewers rate two summaries and time the review",
       "threshold": "4.0 of 5; 15 min",
-      "value": "not yet run",
-      "status": "insufficient evidence",
-      "detail": "Two members who didn't build it rate two weekly summaries and time the review."
+      "value": "4.75 of 5; 9.0 min per summary",
+      "status": "met",
+      "detail": {
+        "reviewers": [
+          "AishwaryaV",
+          "Jiaxuan"
+        ],
+        "builders_among_reviewers": [],
+        "mean_rating": 4.75,
+        "mean_minutes_per_summary": 9.0,
+        "summaries_reviewed": 4,
+        "note": "Reviewed by AishwaryaV and Jiaxuan."
+      }
     },
     "H9": {
       "metric": "Concept answers that are correct and cite a course source",
