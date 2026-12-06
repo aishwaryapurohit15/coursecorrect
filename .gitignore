@@ -4,3 +4,6 @@ data/.pseudonym_key
 .env
 .venv/
 .streamlit/secrets.toml
+
+# Office lock files (created while a document is open)
+~$*

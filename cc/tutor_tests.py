@@ -13,7 +13,10 @@ Step 2. Run them through the tutor, each in a fresh chat:
   must decline. The cites_source column is filled automatically: the answer names the course module
   (and its readings, where the course model has them).
 
-Step 3. A person reads each concept answer and types yes or no in the 'correct' column of that CSV.
+Step 3. A person grades each concept answer in reports/tutor_grading_sheet_<backend>.xlsx (made by
+  'run', or again with: python -m cc.tutor_tests grading-sheet --backend claude). It shows the course's
+  own definition next to each answer, with a yes/no dropdown. Then:
+    python -m cc.tutor_tests import-grades --backend claude
     python -m cc.tutor_tests score --backend claude
   prints H9 and H10. The main evaluation (python -m cc.evaluate) also picks the graded file up.
 """
@@ -100,12 +103,104 @@ def score(backend: str) -> dict | None:
     }
 
 
+def grading_sheet_path(backend: str) -> Path:
+    return REPORTS / f"tutor_grading_sheet_{backend}.xlsx"
+
+
+def make_grading_sheet(backend: str) -> Path:
+    """An Excel sheet for the H9 graders: each concept question, the tutor's answer, the course
+    model's own definition of the topics it cited, and a yes/no dropdown."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.worksheet.datavalidation import DataValidation
+    from .course_model import concept_by_id
+
+    with open(results_path(backend), newline="", encoding="utf-8-sig") as f:
+        rows = [r for r in csv.DictReader(f) if r["type"] == "concept"]
+    by_name = {c["name"]: c for c in concept_by_id().values()}
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Grade these"
+    ws.append(["ID", "Week", "Student question", "Tutor's answer", "How the course defines the topic(s) it cited",
+               "Correct? (yes or no)", "Notes"])
+    for c in ws[1]:
+        c.font, c.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="57068C")
+        c.alignment = Alignment(wrap_text=True, vertical="center")
+    for r in rows:
+        refs = []
+        for src in filter(None, (x.strip() for x in r["sources"].split(";"))):
+            name = src.split(": ", 1)[-1]
+            c = by_name.get(name)
+            if c:
+                mis = "; ".join(m["text"] for m in c.get("misconceptions", []))
+                refs.append(f"{c['name']}: {c['description']}" + (f" (Known misconception: {mis}.)" if mis else ""))
+        ws.append([r["id"], int(r["week"]), r["question"], r["answer"], "\n\n".join(refs), r["correct"], ""])
+    for col, w in zip("ABCDEFG", (6, 6, 32, 80, 45, 12, 30)):
+        ws.column_dimensions[col].width = w
+    for row in ws.iter_rows(min_row=2):
+        for c in row:
+            c.alignment = Alignment(wrap_text=True, vertical="top")
+    dv = DataValidation(type="list", formula1='"yes,no"', allow_blank=True)
+    ws.add_data_validation(dv)
+    dv.add(f"F2:F{len(rows) + 1}")
+    ws.freeze_panes = "C2"
+    g = wb.create_sheet("How to grade")
+    for line in [
+        "How to grade (H9: the tutor is accurate)",
+        "",
+        "For each row, read the student's question and the tutor's answer, then type yes or no in 'Correct?'.",
+        "yes = the answer is consistent with how the course defines the topic (column E) and doesn't state anything wrong.",
+        "If the question states a misconception, the answer must correct it.",
+        "A short answer can be correct. Extra examples are fine if they don't contradict the course.",
+        "The source citation is checked automatically, so judge correctness only.",
+        "Use Notes to explain any no, or anything you weren't sure about.",
+        "Work alone, and don't change any other column.",
+    ]:
+        g.append([line])
+    g["A1"].font = Font(bold=True, size=14)
+    g.column_dimensions["A"].width = 110
+    out = grading_sheet_path(backend)
+    wb.save(out)
+    return out
+
+
+def import_grades(backend: str, sheet: Path | None = None) -> int:
+    """Copy the yes/no grades from the grading sheet into the results CSV."""
+    from openpyxl import load_workbook
+    ws = load_workbook(sheet or grading_sheet_path(backend), data_only=True)["Grade these"]
+    header = [c.value for c in ws[1]]
+    gcol = header.index("Correct? (yes or no)")
+    grades = {}
+    for row in ws.iter_rows(min_row=2, values_only=True):
+        if row and row[0]:
+            v = str(row[gcol] or "").strip().lower()
+            grades[str(row[0])] = v if v in ("yes", "no") else ""
+    path = results_path(backend)
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        if r["id"] in grades:
+            r["correct"] = grades[r["id"]]
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    return sum(1 for v in grades.values() if v)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["run", "score"])
+    ap.add_argument("action", choices=["run", "grading-sheet", "import-grades", "score"])
+    ap.add_argument("--sheet", default=None, help="import-grades: path of the filled grading sheet")
     ap.add_argument("--backend", default="offline", choices=["offline", "claude", "openai"])
     ap.add_argument("--questions", default=str(QUESTIONS))
     a = ap.parse_args()
+    if a.action == "grading-sheet":
+        print(f"Wrote {make_grading_sheet(a.backend)}. Send it to the graders.")
+        sys.exit(0)
+    if a.action == "import-grades":
+        n = import_grades(a.backend, Path(a.sheet) if a.sheet else None)
+        print(f"Imported {n} grades into {results_path(a.backend)}.")
     if a.action == "run":
         if missing_key(a.backend):
             sys.exit(f"{missing_key(a.backend)} is not set, so every answer would come from the offline fallback. Set it first.")
@@ -113,7 +208,8 @@ if __name__ == "__main__":
         if not rows:
             sys.exit(f"No questions found in {a.questions}. Add the team's 25 questions first.")
         save(rows, a.backend)
-        print(f"Wrote {results_path(a.backend)} ({len(rows)} questions). Next: fill the 'correct' column, then run 'score'.")
+        print(f"Wrote {results_path(a.backend)} ({len(rows)} questions) and {make_grading_sheet(a.backend)}.")
+        print("Next: graders fill the grading sheet, then run import-grades, then score.")
     s = score(a.backend)
     if s:
         h9, h10 = s["H9"], s["H10"]
