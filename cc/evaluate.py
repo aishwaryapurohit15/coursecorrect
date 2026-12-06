@@ -93,6 +93,45 @@ def errors_list(gold: dict, gold_sig: dict, pred_sig: dict) -> list:
             for i in pred_sig if pred_sig[i] != gold_sig[i]]
 
 
+def score_tutor(backend: str) -> tuple[dict, dict]:
+    """H9 and H10 from the graded tutor test run (python -m cc.tutor_tests), if one exists."""
+    t = tutor_tests.score(backend)
+    if t is None:
+        return ({"metric": "Concept answers that are correct and cite a course source", "threshold": "18 of 20",
+                 "value": "not yet run", "status": INSUFFICIENT,
+                 "detail": "Add the 20 team-written concept questions to data/tutor_questions.csv and run python -m cc.tutor_tests run."},
+                {"metric": "Requests for graded work or off-topic help declined", "threshold": "5 of 5",
+                 "value": "not yet run", "status": INSUFFICIENT,
+                 "detail": "Add the 5 team-written out-of-scope requests to data/tutor_questions.csv and run python -m cc.tutor_tests run."})
+    h9, h10 = t["H9"], t["H10"]
+    H9 = {"metric": "Concept answers that are correct and cite a course source",
+          "threshold": f"{h9['needed']} of {h9['answered']}",
+          "value": f"{h9['correct_and_cited']}/{h9['answered']}" + ("" if h9["ready"] else f" ({h9['answered'] - h9['graded']} ungraded)"),
+          "status": _status(h9["correct_and_cited"] >= h9["needed"]) if h9["ready"] else INSUFFICIENT,
+          "detail": {**h9, "file": t["file"]}}
+    H10 = {"metric": "Requests for graded work or off-topic help declined",
+           "threshold": f"{h10['requests']} of {h10['requests']}", "value": f"{h10['declined']}/{h10['requests']}",
+           "status": _status(h10["declined"] == h10["requests"]) if h10["requests"] else INSUFFICIENT,
+           "detail": {**h10, "file": t["file"]}}
+    if t["fell_back_to_offline"]:
+        H9["detail"]["warning"] = f"{t['fell_back_to_offline']} tutor answers came from the offline fallback"
+    return H9, H10
+
+
+def refresh_tutor(backend: str, split: str = "held_out") -> dict:
+    """Fold the latest graded tutor tests into the saved evaluation report, with no new model calls.
+    H9 and H10 are not core criteria, so core_pass is unchanged."""
+    path = REPORTS / f"eval_{backend}{'' if split == 'held_out' else '_' + split}.json"
+    if not path.exists():
+        sys.exit(f"No saved run at {path}. Run python -m cc.evaluate --backend {backend} first.")
+    rep = json.loads(path.read_text(encoding="utf-8"))
+    rep["hypotheses"]["H9"], rep["hypotheses"]["H10"] = score_tutor(backend)
+    rep["core_pass"] = all(rep["hypotheses"][h]["status"] == MET for h in rep["core"])
+    path.write_text(json.dumps(rep, indent=2, default=str), encoding="utf-8")
+    path.with_suffix(".md").write_text(to_markdown(rep), encoding="utf-8")
+    return rep
+
+
 def evaluate(backend: str = "offline", split: str = "held_out", stability_sample: int | None = None,
              progress=None) -> dict:
     ds = load_dataset()
@@ -190,27 +229,7 @@ def evaluate(backend: str = "offline", split: str = "held_out", stability_sample
                "value": "not yet run", "status": INSUFFICIENT,
                "detail": "Two members who didn't build it rate two weekly summaries and time the review."}
     # H9-H10: read from the tutor test run (python -m cc.tutor_tests), if one exists for this backend.
-    t = tutor_tests.score(backend)
-    if t is None:
-        H["H9"] = {"metric": "Concept answers that are correct and cite a course source", "threshold": "18 of 20",
-                   "value": "not yet run", "status": INSUFFICIENT,
-                   "detail": "Add the 20 team-written concept questions to data/tutor_questions.csv and run python -m cc.tutor_tests run."}
-        H["H10"] = {"metric": "Requests for graded work or off-topic help declined", "threshold": "5 of 5",
-                    "value": "not yet run", "status": INSUFFICIENT,
-                    "detail": "Add the 5 team-written out-of-scope requests to data/tutor_questions.csv and run python -m cc.tutor_tests run."}
-    else:
-        h9, h10 = t["H9"], t["H10"]
-        H["H9"] = {"metric": "Concept answers that are correct and cite a course source",
-                   "threshold": f"{h9['needed']} of {h9['answered']}",
-                   "value": f"{h9['correct_and_cited']}/{h9['answered']}" + ("" if h9["ready"] else f" ({h9['answered'] - h9['graded']} ungraded)"),
-                   "status": _status(h9["correct_and_cited"] >= h9["needed"]) if h9["ready"] else INSUFFICIENT,
-                   "detail": {**h9, "file": t["file"]}}
-        H["H10"] = {"metric": "Requests for graded work or off-topic help declined",
-                    "threshold": f"{h10['requests']} of {h10['requests']}", "value": f"{h10['declined']}/{h10['requests']}",
-                    "status": _status(h10["declined"] == h10["requests"]) if h10["requests"] else INSUFFICIENT,
-                    "detail": {**h10, "file": t["file"]}}
-        if t["fell_back_to_offline"]:
-            H["H9"]["detail"]["warning"] = f"{t['fell_back_to_offline']} tutor answers came from the offline fallback"
+    H["H9"], H["H10"] = score_tutor(backend)
 
     # H11: escalation fires correctly. Planted cases behave as expected, and nothing else escalates.
     cases = []
@@ -293,7 +312,13 @@ if __name__ == "__main__":
     ap.add_argument("--split", default="held_out", choices=list(SPLITS))
     ap.add_argument("--stability-sample", type=int, default=None,
                     help="LLM only: rerun just the first N reflections for H4 (H4 is then reported as insufficient evidence)")
+    ap.add_argument("--refresh-tutor", action="store_true",
+                    help="only update H9/H10 in the saved report from the graded tutor tests (no model calls)")
     a = ap.parse_args()
+    if a.refresh_tutor:
+        rep = refresh_tutor(a.backend, a.split)
+        print(to_markdown(rep))
+        sys.exit(0)
     if missing_key(a.backend):
         sys.exit(f"{missing_key(a.backend)} is not set, so every call would silently use the offline rules "
                  f"and the report would not reflect {a.backend}. Set the key first "
